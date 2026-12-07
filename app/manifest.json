@@ -1,0 +1,128 @@
+{
+ "v": 1,
+ "ver": "4.48",
+ "built": "2026-12-08T00:37:57+07:00",
+ "note": "Chi ma giao dien Market Desk. Khong co du lieu rieng cua chu du an.",
+ "files": {
+  "parts/alert.js": {
+   "sha256": "4548a7ce61fac91e2df2eea6fa366b6ff58855d6a84db8e96a7ea2b3703b111c",
+   "bytes": 9423
+  },
+  "parts/app_v3.js": {
+   "sha256": "b60e486f74aa88d091d2a4cc5247a47177fb2dba73e93d79485438d00237019f",
+   "bytes": 58585
+  },
+  "parts/cap.js": {
+   "sha256": "7e7efc8c187a1404f731dd601b5252fea27c437031e3f71b12de025acde298e2",
+   "bytes": 11230
+  },
+  "parts/engines.js": {
+   "sha256": "cd2b9d40c25c75167b0b9baeb31f207725918374cf1f239539d0b60fec29af99",
+   "bytes": 16100
+  },
+  "parts/fin.js": {
+   "sha256": "db078fe22081db046c4e0b862822eb31e46dd9c02bdadddb9be112a6dcdba371",
+   "bytes": 116198
+  },
+  "parts/heat.js": {
+   "sha256": "f4ec035cc225fdf3e17df98b3f363d10d1a58ab0e5b143bc42396a70b2ba84cc",
+   "bytes": 38287
+  },
+  "parts/loop.js": {
+   "sha256": "0ae10bc4030413f93c6c9db9e6cc94b405fcd67df175675221f72ce5c5fea6de",
+   "bytes": 25990
+  },
+  "parts/mkgrp.js": {
+   "sha256": "c7a804bd580afa350d749c0e35b611a13b13b30c267e3c20561b803169dad70d",
+   "bytes": 6518
+  },
+  "parts/nav.js": {
+   "sha256": "411be47d34b683ae6787b87e55b1eac0dd80416516318fb7ff324e8954624521",
+   "bytes": 4914
+  },
+  "parts/nf.js": {
+   "sha256": "9288da097090da8e05aa1f7c1e1253040f5870bc90da6807b7c8a468e3f5b868",
+   "bytes": 16772
+  },
+  "parts/notes.js": {
+   "sha256": "153c28bdf27c85f74172dc549c5912cb7943dc58ef8d5c05fc2660df60030491",
+   "bytes": 33938
+  },
+  "parts/rsiw.js": {
+   "sha256": "38c8af172232d07f4ef141d504af645af094eabfdc287ebc73fa7bc66dd35525",
+   "bytes": 11026
+  },
+  "parts/stopk.js": {
+   "sha256": "56d2f27c9e70b0666bb4a0e0942de6315fd89f743d12835b13332b492d00a6e8",
+   "bytes": 19120
+  },
+  "parts/strat.js": {
+   "sha256": "a8d51858ec8fabc3e7d39c740b953dde1a3c0952e2679b2b25b1f3b1b7a0b9e0",
+   "bytes": 26273
+  },
+  "parts/tv.js": {
+   "sha256": "d939800aaf5f946875d4b26ba043d02e686a9f9b466a92af2234fcb7aae7dc3b",
+   "bytes": 106852
+  },
+  "parts/vnq.js": {
+   "sha256": "27b62fcf5f8eb8a52e803e48227ee46640badb7572088848b07fb91778c39316",
+   "bytes": 3993
+  },
+  "parts/alert.css": {
+   "sha256": "e26b013abcbd6078b8f2fc913f68913f91207adbae05e3ea6d17e3a3e1b6d135",
+   "bytes": 23771
+  },
+  "parts/cap.css": {
+   "sha256": "92b8c9869b41d63458a68798fd8a6b29323956e337cef670c6b4d8333f46de83",
+   "bytes": 1080
+  },
+  "parts/fin.css": {
+   "sha256": "8361673ec7dc460dc34e993e847b43defc9dedbf41d8aa9f370548a859781ecd",
+   "bytes": 40738
+  },
+  "parts/heat.css": {
+   "sha256": "ec5826461ea52ab7959de068834506c4e1d01e5d16e28938b436959cee10e41a",
+   "bytes": 12920
+  },
+  "parts/loop.css": {
+   "sha256": "14e365f2eefef5b3164ce4f4a08fb77c87177d2bf4a982b2b4171fd3ecd65547",
+   "bytes": 13319
+  },
+  "parts/mkgrp.css": {
+   "sha256": "40828b59b76c51418504c29b19739dce738d3b5ba9a4b929eed4ada284859095",
+   "bytes": 979
+  },
+  "parts/nav.css": {
+   "sha256": "885f7cdecf5347abcbc2af46ae5ad040d85e068d12f0bf72c73f0ad93d9179cf",
+   "bytes": 1314
+  },
+  "parts/notes.css": {
+   "sha256": "f2ce03381a2767f07e5c37b5a7d4f652fe4ef3a76230b229b0d0a0aafe132235",
+   "bytes": 4527
+  },
+  "parts/rsiw.css": {
+   "sha256": "d749443e309bc3d434548383f7b8cfc2d65cf2113fe9bed72f2a97b0267b34dc",
+   "bytes": 7850
+  },
+  "parts/skin.css": {
+   "sha256": "c2fe53c2b4fcd2fb0001d32800ad9911e3570a42eb86edf53981ad6b04f49d2f",
+   "bytes": 29931
+  },
+  "parts/stopk.css": {
+   "sha256": "0e1c0bb6c0c2ee7d8620db6dece1297064093e2f28fe3fe9c90462cb532500a3",
+   "bytes": 3461
+  },
+  "parts/tv.css": {
+   "sha256": "f693f4e7edbdd2ea3d4d8d7175e35b0552f17ec5b462edd929e793575c527f73",
+   "bytes": 59603
+  },
+  "template.html": {
+   "sha256": "d6a804a0384e937eb5e09e6da8d90223a8614d83f4043596a4e653474de89568",
+   "bytes": 225194
+  },
+  "diagrams.js": {
+   "sha256": "1f11e742a3a2563088e6c42967e9fe49c3b649b5684ca7bd18dfd391acac0b47",
+   "bytes": 9406
+  }
+ }
+}

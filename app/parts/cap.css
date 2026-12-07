@@ -1,0 +1,12 @@
+/* bản 4.36: mô phỏng vốn */
+#cap-box .cp-sp{width:150px;height:34px;display:block}
+#cap-box .cp-base{stroke:var(--line);stroke-dasharray:3 3}
+#cap-box .cp-up{stroke:var(--up);stroke-width:1.5}#cap-box .cp-dn{stroke:var(--down);stroke-width:1.5}
+#cap-box .cp-t th small,#cap-box .cp-t td small{display:block;color:var(--muted);font-size:11px;font-weight:400}
+#cap-box tr.cp-r{cursor:pointer}#cap-box tr.cp-r:hover td,#cap-box tr.cp-r:hover th{background:var(--surface-2)}
+#cap-box .cp-det{display:grid;gap:10px;position:sticky;left:0;max-width:calc(100vw - 64px);white-space:normal;padding:6px 2px}
+#cap-box .cp-det h4{margin:0 0 4px;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+#cap-box .cp-det i{font-style:normal;font-weight:600}#cap-box .cp-det i.up{color:var(--up)}#cap-box .cp-det i.down{color:var(--down)}
+@media (max-width:640px){#cap-box .cp-sp{width:90px}#cap-box .wf-hm{display:none}}
+#cap-box .rs-tw{overflow-x:auto;max-width:100%}
+#cap-box tr.cp-tf th{font-weight:500;color:var(--fg-2)}#cap-box .wf-bar .seg{flex-wrap:wrap}

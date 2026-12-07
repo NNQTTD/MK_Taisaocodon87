@@ -1,0 +1,61 @@
+/* ============================================================
+   KHO CHART CỦA TÔI (bản 4.48, 07/12/2026)
+   Chụp biểu đồ → lưu ảnh PNG + nhận định của chủ dự án vào IndexedDB trên máy người xem.
+   Dùng được cả trên artifact, trang GitHub Pages và app Windows (WebView2).
+   ============================================================ */
+
+/* --- hộp thoại sau khi chụp --- */
+.nt-shot{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,.65fr);gap:0}
+.nt-shot .nt-img{padding:12px;background:var(--bg);display:grid;align-content:start;gap:8px;min-width:0}
+.nt-shot .nt-img img{width:100%;height:auto;border-radius:6px;border:1px solid var(--line);display:block}
+.nt-form{padding:12px 14px;display:grid;gap:10px;align-content:start;border-left:1px solid var(--line);min-width:0}
+.nt-form label{display:grid;gap:4px;font-size:11.5px;color:var(--muted)}
+.nt-form input,.nt-form textarea,.nt-form select{width:100%;border:1px solid var(--line);background:var(--surface);
+  color:var(--fg);border-radius:4px;padding:6px 8px;font:inherit;font-size:12.5px}
+.nt-form textarea{min-height:120px;resize:vertical;line-height:1.5}
+.nt-form input:focus,.nt-form textarea:focus,.nt-form select:focus{outline:2px solid var(--accent);outline-offset:1px}
+.nt-side{display:flex;gap:4px;flex-wrap:wrap}
+.nt-side button{border:1px solid var(--line);background:var(--surface);border-radius:4px;padding:4px 10px;
+  font-size:12px;color:var(--fg-2)}
+.nt-side button[aria-pressed="true"]{border-color:transparent;font-weight:600}
+.nt-side button[data-s="buy"][aria-pressed="true"]{background:var(--up-soft);color:var(--up)}
+.nt-side button[data-s="sell"][aria-pressed="true"]{background:var(--down-soft);color:var(--down)}
+.nt-side button[data-s="watch"][aria-pressed="true"]{background:var(--accent-soft);color:var(--accent-2)}
+.nt-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:2px}
+.nt-acts .grow{flex:1}
+.nt-ok{border:0;background:var(--accent);color:var(--on-accent);border-radius:4px;padding:7px 14px;
+  font-size:12.5px;font-weight:600}
+.nt-ok:disabled{opacity:.5}
+.nt-b{border:1px solid var(--line);background:var(--surface);border-radius:4px;padding:6px 11px;font-size:12.5px;color:var(--fg-2)}
+.nt-b:hover{background:var(--hover);color:var(--fg)}
+.nt-msg{font-size:11.5px;color:var(--muted);min-height:16px}
+.nt-msg.ok{color:var(--up)}
+.nt-msg.err{color:var(--down)}
+.nt-meta{font-size:11.5px;color:var(--muted);line-height:1.5}
+.nt-meta b{color:var(--strong);font-weight:600}
+@media (max-width:900px){.nt-shot{grid-template-columns:minmax(0,1fr)}
+  .nt-form{border-left:0;border-top:1px solid var(--line)}}
+
+/* --- trang Kho của tôi --- */
+#v-kho .nt-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+#v-kho .nt-bar .grow{flex:1;min-width:8px}
+#v-kho .nt-bar input[type=search]{min-width:180px;flex:1 1 180px;max-width:340px}
+.nt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px;padding:12px}
+.nt-card{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);overflow:hidden;
+  display:grid;grid-template-rows:auto 1fr;text-align:left;padding:0;cursor:pointer}
+.nt-card:hover{border-color:var(--line-2);background:var(--surface-2)}
+.nt-card img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;background:var(--bg);border-bottom:1px solid var(--line)}
+.nt-card .nt-bd{padding:9px 11px;display:grid;gap:4px;min-width:0}
+.nt-card .nt-h{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.nt-card .nt-h b{font-size:13px;font-weight:650;color:var(--strong)}
+.nt-card .nt-h span{font-size:11.5px;color:var(--muted)}
+.nt-card p{margin:0;font-size:12px;color:var(--fg-2);line-height:1.45;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.nt-tags{display:flex;gap:4px;flex-wrap:wrap}
+.nt-sd{display:inline-block;font-size:10.5px;font-weight:700;line-height:17px;padding:0 6px;border-radius:3px}
+.nt-sd.buy{background:var(--up-soft);color:var(--up)}
+.nt-sd.sell{background:var(--down-soft);color:var(--down)}
+.nt-sd.watch{background:var(--accent-soft);color:var(--accent-2)}
+.nt-empty{padding:40px 16px;text-align:center;color:var(--muted);display:grid;gap:8px;justify-items:center}
+.nt-empty kbd{background:var(--surface-2);border:1px solid var(--line-2);border-bottom-width:2px;border-radius:4px;
+  padding:1px 6px;font:12px var(--mono,monospace);color:var(--fg)}

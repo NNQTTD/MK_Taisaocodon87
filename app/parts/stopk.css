@@ -1,0 +1,37 @@
+/* ---- Nới rộng stop (bản 4.34) — dùng chung kiểu .wf của vòng lặp ---- */
+.sk .sk-pad{padding:0 18px 10px}
+.sk-t tbody th{min-width:150px;vertical-align:top}
+.sk-t tr.sk-f0 td,.sk-t tr.sk-f0 th{border-top:1px solid var(--line-2)}
+.sk-k{font:600 12px var(--mono);color:var(--fg)}
+.sk-v{display:block;font:500 10px var(--font);font-style:normal;color:var(--muted)}.sk-v.up{color:var(--up)}.sk-v.down{color:var(--down)}
+.sk-ver{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:10px;padding:0 18px 12px}
+.sk-vc{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--surface-2);min-width:0}
+.sk-vc h3{margin:0 0 4px;font:600 13px var(--font);color:var(--strong)}
+.sk-vc p{margin:0 0 6px;font-size:12px;line-height:1.5;color:var(--fg-2)}
+.sk-big{font-size:13px!important;color:var(--fg)!important}.sk-big b{font-family:var(--mono)}.sk-big b.up{color:var(--up)}.sk-big b.down{color:var(--down)}.sk-big span{color:var(--muted);font-size:11.5px}
+.sk-big .sk-v{display:inline;margin-left:6px}
+.sk-bf{margin:0;padding-left:18px;font-size:12px;color:var(--fg-2)}.sk-bf b{font-family:var(--mono)}.sk-bf .up{color:var(--up)}.sk-bf .down{color:var(--down)}
+.sk-pipe{border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--surface-2)}
+.sk-pipe summary{cursor:pointer;font-size:12.5px;color:var(--fg);padding:4px 0}
+.sk-rt tbody th small{display:block;font:400 10.5px var(--font);color:var(--muted)}
+.sk-rt td.sk-better{background:color-mix(in srgb,var(--up) 12%,transparent)}
+.sk-sv{font-size:12px;color:var(--fg-2);margin:8px 0 0;line-height:1.5}.sk-sv b{color:var(--strong)}
+#sk-box{max-width:100%;overflow:hidden}
+@media (max-width:760px){.sk-hide{display:none}.sk .sk-pad,.sk-ver{padding-left:10px;padding-right:10px}.sk-t tbody th{min-width:96px}}
+/* bản 4.35: 6 ô tóm tắt (×1,5, ×2, 2×ATR, 3×ATR, Swing, walk-forward) — xuống dòng trên màn hẹp */
+#sk-box .wf-sum{flex-wrap:wrap;row-gap:8px}
+@media (max-width:640px){#sk-box .wf-sum>div{flex:1 1 30%;min-width:0}#sk-box .wf-sum b{font-size:1.25rem}}
+/* bản 4.35: tên nhóm bấm được -> mô tả nhóm + danh sách setup */
+#sk-box .sk-fb{all:unset;cursor:pointer;color:var(--strong);font-weight:600;text-decoration:underline dotted;text-underline-offset:3px}
+#sk-box .sk-fb:focus-visible{outline:2px solid var(--accent,#c9a227);outline-offset:2px}
+#sk-box .sk-fb span{color:var(--muted);font-size:.8em}
+#sk-box .sk-fir td{background:var(--panel2,rgba(255,255,255,.03));white-space:normal}
+#sk-box .sk-fi{max-width:860px;font-size:13px;line-height:1.55}
+#sk-box .sk-fi ul{margin:6px 0;padding-left:18px;columns:2 320px}
+#sk-box .sk-fi li{break-inside:avoid;margin:2px 0}
+#sk-box .sk-fi code{font:11px var(--mono);color:var(--muted)}
+/* mô tả nằm trong bảng cuộn ngang: giữ khung chữ vừa màn hình, đứng yên khi cuộn bảng */
+#sk-box .sk-fi{position:sticky;left:8px;max-width:min(860px,calc(100vw - 64px))}
+/* điện thoại: tên quy tắc đứng yên khi cuộn ngang bảng stop */
+@media (max-width:640px){#sk-box .sk-rt tbody th{position:sticky;left:0;z-index:1;background:var(--surface,#fff);min-width:130px;max-width:150px;white-space:normal}#sk-box .sk-rt .wf-mk{display:none}#sk-box .sk-rt thead th:nth-child(2){display:none}}
+@media (max-width:640px){#sk-box .sk-rt tbody th,#sk-box .sk-rt thead th:nth-child(3){width:44vw;min-width:44vw;max-width:44vw}}
