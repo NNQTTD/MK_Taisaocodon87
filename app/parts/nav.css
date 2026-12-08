@@ -42,3 +42,12 @@
   #tv-shot{display:inline-flex!important}
   .tv-top{height:auto;min-height:46px;flex-wrap:wrap;row-gap:2px;overflow:visible}
 }
+
+/* nút Link chia sẻ trên thanh đầu (bản 4.52) */
+.nav-share{flex:0 0 auto;gap:5px;white-space:nowrap}
+.nav-share.ok{color:var(--up);border-color:var(--up)}
+.nav-shb{padding:12px 14px;display:grid;gap:8px}
+.nav-shb p{margin:0;color:var(--fg-2);font-size:12.5px}
+.nav-shb input{width:100%;border:1px solid var(--line);background:var(--surface-2);color:var(--fg);
+  border-radius:4px;padding:8px 10px;font:12.5px var(--mono,monospace)}
+@media (max-width:900px){.nav-share .nav-sh-t{display:none}}

@@ -209,3 +209,55 @@ addEventListener('pointermove', e => {
 }, {passive: true});
 addEventListener('pointerleave', () => navAutoSet(null, 0), true);
 addEventListener('pointerdown', () => navAutoSet(null, 0), true);
+
+/* ============================================================
+   NÚT "LINK CHIA SẺ" TRÊN ĐẦU TRANG (bản 4.52, 08/12/2026)
+   Chủ dự án: "link đó bạn dán lên trên đầu trang artifact, tôi chỉ việc ấn copy là gửi được
+   cho người khác, tránh quên, phải đi mò trong đoạn chat."
+   Chia sẻ công khai của artifact không bật được (trang quá lớn để claude.ai xét duyệt),
+   nên đường chia sẻ thật là trang GitHub Pages — để ngay trên thanh đầu cho khỏi quên.
+   ============================================================ */
+const NAV_SHARE = 'https://nnqttd.github.io/MK_Taisaocodon87/';
+
+async function navCopy(txt) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(txt); return true; }
+  } catch (e) { /* khung artifact có thể chặn, thử cách cũ */ }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = txt; ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:-100px;left:0;opacity:0';
+    document.body.append(ta); ta.select(); ta.setSelectionRange(0, txt.length);
+    const ok = document.execCommand && document.execCommand('copy');
+    ta.remove();
+    return !!ok;
+  } catch (e) { return false; }
+}
+function navShareDlg() {                                  /* chép không được thì cho chọn tay */
+  if (typeof tvDlg !== 'function') { prompt('Link chia sẻ:', NAV_SHARE); return; }
+  const w = tvDlg('nav-sh', 'Link chia sẻ',
+    '<div class="nav-shb"><p>Gửi link này cho người khác — ai bấm cũng xem được, không cần tài khoản.</p>'
+    + '<input id="nav-shi" readonly value="' + NAV_SHARE + '"></div>');
+  const i = w.querySelector('#nav-shi');
+  setTimeout(() => { try { i.focus(); i.select(); } catch (e) { } }, 60);
+}
+function navShareBar() {
+  const host = document.querySelector('.top-in');
+  if (!host || document.getElementById('nav-share')) return;
+  const b = document.createElement('button');
+  b.type = 'button'; b.id = 'nav-share'; b.className = 'iconbtn nav-share';
+  b.title = 'Sao chép link chia sẻ: ' + NAV_SHARE;
+  b.innerHTML = '<span aria-hidden="true">🔗</span><span class="nav-sh-t">Link chia sẻ</span>';
+  b.addEventListener('click', async () => {
+    const ok = await navCopy(NAV_SHARE);
+    if (!ok) { navShareDlg(); return; }
+    const cu = b.innerHTML;
+    b.classList.add('ok');
+    b.innerHTML = '<span aria-hidden="true">✓</span><span class="nav-sh-t">Đã chép link</span>';
+    setTimeout(() => { b.innerHTML = cu; b.classList.remove('ok'); }, 1800);
+  });
+  const st = host.querySelector('.stamp');
+  if (st) st.insertAdjacentElement('afterend', b); else host.append(b);
+}
+if (document.readyState === 'loading') addEventListener('DOMContentLoaded', navShareBar);
+else setTimeout(navShareBar, 0);
