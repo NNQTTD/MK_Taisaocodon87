@@ -76,12 +76,26 @@ async function ntApiPost(path, body) {
   return j === null ? {} : j;
 }
 async function ntDetect() {
-  if (!ntBridge()) { NT.kind = 'web'; return; }
+  if (ntBridge()) {
+    try {
+      const j = await ntApiPost('/__app/note', { op: 'info' });
+      NT.kind = 'app'; NT.dir = j.dir || '';
+      return;
+    } catch (e) { /* có cầu nối mà gọi hỏng thì coi như không có */ }
+  }
+  /* Trong artifact: lưu THẲNG vào kho của chính artifact (ảnh vào assets, ghi chú vào db).
+     Ảnh nằm lại trong artifact, mở máy khác vẫn thấy, không phải tải về rồi đẩy lên. */
   try {
-    const j = await ntApiPost('/__app/note', { op: 'info' });
-    NT.kind = 'app'; NT.dir = j.dir || '';
-  } catch (e) { NT.kind = 'web'; }
+    const u = window.claude && claude.use;
+    if (u) {
+      const [as, db] = await Promise.all([claude.use('assets').catch(() => null),
+                                          claude.use('db').catch(() => null)]);
+      if (as && db) { NT.kind = 'art'; NT.as = as; NT.db = db; return; }
+    }
+  } catch (e) { }
+  NT.kind = 'web';
 }
+const NT_COL = 'charts';                                   /* bộ ghi chú trong db của artifact */
 
 /* ---------- tiện ích ---------- */
 const ntId = () => 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -206,6 +220,17 @@ function ntCtx() {
    ============================================================ */
 async function ntSaveRecord(rec, dataUrl) {
   let where = '';
+  if (NT.kind === 'art') {                              // kho của chính artifact
+    const up = await NT.as.upload(ntBlob(dataUrl), { type: 'image/png' });
+    rec.asset = up.id;
+    rec.path = '';
+    await NT.db.collection(NT_COL).doc(rec.id).set(rec);
+    where = 'kho ảnh của trang';
+    const th = await ntThumb(dataUrl);
+    if (th) { try { await ntPut('th', th, rec.id); } catch (e) { } }   // ảnh nhỏ để lưới mở nhanh
+    NT.list = await ntList();
+    return where;
+  }
   if (NT.kind === 'app') {                              // app Windows: ghi file thật
     const j = await ntApiPost('/__app/note', { op: 'save', id: rec.id, file: ntFile(rec), png: dataUrl, meta: rec });
     rec.path = j.path || ''; where = rec.path;
@@ -222,17 +247,39 @@ async function ntSaveRecord(rec, dataUrl) {
   const th = await ntThumb(dataUrl);
   if (th) { try { await ntPut('th', th, rec.id); } catch (e) { } }
   await ntPut('n', rec);
-  NT.list = await ntAll();
+  NT.list = await ntList();
   return where;
 }
+
+/* Đọc danh sách ghi chú từ nơi đang lưu */
+async function ntList() {
+  if (NT.kind === 'art') {
+    try {
+      const snap = await NT.db.collection(NT_COL).get();
+      const out = [];
+      snap.forEach ? snap.forEach(d => out.push(d.data())) : (snap.docs || []).forEach(d => out.push(d.data()));
+      return out.filter(Boolean);
+    } catch (e) { return []; }
+  }
+  return await ntAll().catch(() => []);
+}
 async function ntDelete(id) {
+  if (NT.kind === 'art') {
+    const r = (NT.list || []).find(x => x.id === id);
+    try { await NT.db.collection(NT_COL).doc(id).delete(); } catch (e) { }
+    if (r && r.asset) { try { await NT.as.delete(r.asset); } catch (e) { } }
+    try { await ntDel1('th', id); } catch (e) { }
+    NT.list = await ntList();
+    return;
+  }
   if (NT.kind === 'app') { try { await ntApiPost('/__app/note', { op: 'del', id }); } catch (e) { } }
   await ntDel1('n', id);
   try { await ntDel1('img', id); } catch (e) { }
   try { await ntDel1('th', id); } catch (e) { }
-  NT.list = await ntAll();
+  NT.list = await ntList();
 }
 async function ntImgUrl(r) {
+  if (r.asset) return '/_blob/' + r.asset;              // ảnh nằm trong kho của artifact
   if (NT.kind === 'app' && r.path) return '/__app/note/img/' + encodeURIComponent(r.id) + '.png';
   const v = await ntGet('img', r.id);
   if (v) return v;
@@ -289,7 +336,9 @@ function ntForm(dataUrl, seed, onDone) {
           '<button type="button" class="nt-b" id="nt-dl">Tải ảnh về</button>' +
           '<span class="grow"></span></div>' +
         '<p class="nt-msg" id="nt-msg" aria-live="polite">' +
-          (NT.kind === 'app' ? 'Ảnh sẽ ghi vào kho trên máy.' : 'Ảnh sẽ tải về máy và giữ bản xem lại trong trang.') +
+          (NT.kind === 'app' ? 'Ảnh sẽ ghi vào kho trên máy.'
+            : NT.kind === 'art' ? 'Ảnh sẽ lưu thẳng vào kho của trang này.'
+            : 'Ảnh sẽ tải về máy và giữ bản xem lại trong trang.') +
         '</p>' +
       '</form>' +
     '</div>';
@@ -434,12 +483,14 @@ async function ntSyncWire(host) {
 }
 async function ntDraw() {
   const body = document.getElementById('nt-body'); if (!body) return;
-  NT.list = await ntAll().catch(() => []);
+  NT.list = await ntList();
   const rows = NT.list.filter(ntMatch).sort((a, b) => NTV.sort === 'new' ? b.at - a.at : a.at - b.at);
   const wh = document.getElementById('nt-where');
   if (wh) wh.textContent = NT.kind === 'app'
     ? 'Kho ảnh trên máy: ' + (NT.dir || '%LOCALAPPDATA%\\MarketDeskV2\\notes') + ' · ' + NT.list.length + ' ảnh'
-    : 'Ảnh tải về thư mục Tải xuống của máy; trang giữ bản xem lại trong trình duyệt này · ' + NT.list.length + ' ảnh';
+    : NT.kind === 'art'
+      ? 'Ảnh lưu thẳng trong kho của trang này — mở ở máy khác vẫn thấy · ' + NT.list.length + ' ảnh'
+      : 'Ảnh tải về thư mục Tải xuống của máy; trang giữ bản xem lại trong trình duyệt này · ' + NT.list.length + ' ảnh';
   if (!rows.length) {
     body.innerHTML = '<div class="nt-empty"><p>' + (NT.list.length ? 'Không có ảnh nào khớp bộ lọc.' : 'Kho còn trống.') + '</p>' +
       (NT.list.length ? '' : '<p>Mở một biểu đồ ở mục Thị trường rồi bấm <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd>, ' +
@@ -490,7 +541,8 @@ async function ntOpenOne(id) {
     r.tags = q('#nt-tags').value.split(',').map(s => s.trim()).filter(Boolean);
     r.note = q('#nt-note').value.trim();
     try {
-      await ntPut('n', r);
+      if (NT.kind === 'art') await NT.db.collection(NT_COL).doc(r.id).set(r);
+      else await ntPut('n', r);
       if (NT.kind === 'app') { try { await ntApiPost('/__app/note', { op: 'meta', id: r.id, meta: r }); } catch (e) { } }
       q('#nt-msg').className = 'nt-msg ok'; q('#nt-msg').textContent = 'Đã lưu.';
       ntDraw();
@@ -517,7 +569,16 @@ async function ntExport(withImg) {
   const out = { v: 1, at: new Date().toISOString(), kho: 'Market Desk — kho chart của tôi', n: rows.length, items: [] };
   for (const r of rows) {
     const o = Object.assign({}, r);
-    if (withImg) { const d = await ntGet('img', r.id).catch(() => null); if (d) o.png = d; }
+    if (withImg) {
+      let d = await ntGet('img', r.id).catch(() => null);
+      if (!d && r.asset) {                                  // ảnh nằm trong kho artifact: đọc về rồi gói
+        try {
+          const b = await (await fetch('/_blob/' + r.asset)).blob();
+          d = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => res(null); fr.readAsDataURL(b); });
+        } catch (e) { d = null; }
+      }
+      if (d) o.png = d;
+    }
     out.items.push(o);
   }
   await ntJson(out, 'kho-chart-' + ntStamp(Date.now()) + (withImg ? '' : '-gon') + '.json');
@@ -535,6 +596,16 @@ function ntImport() {
       for (const o of items) {
         if (!o || !o.id) continue;
         const png = o.png; delete o.png;
+        if (NT.kind === 'art' && png) {
+          try {
+            const up = await NT.as.upload(ntBlob(png), { type: 'image/png' });
+            o.asset = up.id;
+            await NT.db.collection(NT_COL).doc(o.id).set(o);
+            const th = await ntThumb(png); if (th) await ntPut('th', th, o.id);
+            n++; continue;
+          } catch (e) { /* hỏng thì rơi xuống cách thường */ }
+        }
+        if (NT.kind === 'art') { try { await NT.db.collection(NT_COL).doc(o.id).set(o); n++; continue; } catch (e) { } }
         await ntPut('n', o);
         if (png) { try { await ntPut('img', png, o.id); const th = await ntThumb(png); if (th) await ntPut('th', th, o.id); } catch (e) { } }
         n++;

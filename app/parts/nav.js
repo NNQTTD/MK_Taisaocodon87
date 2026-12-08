@@ -172,3 +172,40 @@ addEventListener('keydown', e => {
   if (document.querySelector('.tv-dlg,.v3-pal,.pal:not([hidden]),[role="dialog"]:not([hidden])')) return;
   if (navTabStep(e.key === 'ArrowRight' ? 1 : -1)) e.preventDefault();
 });
+
+/* ---- Rê chuột tới mép thanh thì thanh tự trượt (bản 4.50, 08/12/2026) ----
+   Chủ dự án: "tôi lia chuột có chạy sang phía tab ẩn được đâu". Ý là RÊ chuột, không phải lăn.
+   Khi con trỏ vào vùng 52 px sát mép trái/phải của một thanh đang bị tràn, thanh trượt dần
+   về phía đó, càng sát mép càng nhanh. Rời ra là dừng. Không đụng gì tới cuộn dọc của trang. */
+const NAVAS = {el: null, v: 0, raf: 0};
+const NAV_EDGE = 52, NAV_VMAX = 16;
+
+function navAutoStep() {
+  NAVAS.raf = 0;
+  const el = NAVAS.el;
+  if (!el || !NAVAS.v || !el.isConnected) { NAVAS.el = null; return; }
+  const truoc = el.scrollLeft;
+  el.scrollLeft += NAVAS.v;
+  if (el.scrollLeft === truoc) { NAVAS.v = 0; NAVAS.el = null; return; }   // đã tới đầu/cuối
+  NAVAS.raf = requestAnimationFrame(navAutoStep);
+}
+function navAutoSet(el, v) {
+  NAVAS.el = v ? el : null;
+  NAVAS.v = v;
+  if (v && !NAVAS.raf) NAVAS.raf = requestAnimationFrame(navAutoStep);
+}
+addEventListener('pointermove', e => {
+  if (e.pointerType === 'touch') return;                  /* cảm ứng đã vuốt được rồi */
+  const t = e.target;
+  const el = (t && t.nodeType === 1) ? navHScroll(t) : null;
+  if (!el) { if (NAVAS.el) navAutoSet(null, 0); return; }
+  const r = el.getBoundingClientRect();
+  const dL = e.clientX - r.left, dR = r.right - e.clientX;
+  let v = 0;
+  if (dL >= 0 && dL < NAV_EDGE && el.scrollLeft > 0) v = -Math.ceil((1 - dL / NAV_EDGE) * NAV_VMAX);
+  else if (dR >= 0 && dR < NAV_EDGE && el.scrollLeft < el.scrollWidth - el.clientWidth - 1)
+    v = Math.ceil((1 - dR / NAV_EDGE) * NAV_VMAX);
+  navAutoSet(el, v);
+}, {passive: true});
+addEventListener('pointerleave', () => navAutoSet(null, 0), true);
+addEventListener('pointerdown', () => navAutoSet(null, 0), true);
