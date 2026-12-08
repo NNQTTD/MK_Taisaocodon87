@@ -436,7 +436,10 @@ function ntViewHtml() {
       '<button type="button" class="nt-b" id="nt-exp">Xuất kho (JSON)</button>' +
       '<button type="button" class="nt-b" id="nt-exp2">Xuất gọn cho Claude</button>' +
       '<button type="button" class="nt-b" id="nt-imp">Nhập kho</button>' +
-    '</div><div id="nt-sync" hidden></div>' +
+      '<button type="button" class="nt-b" id="nt-sync2">Đồng bộ hai chiều</button>' +
+    '</div><div class="nt-bar" id="nt-sybar"><span class="nt-msg" id="nt-sy2">'
+    + 'Đồng bộ hai chiều: chọn file kho của bên kia — trang gộp hai bên rồi tạo file đã gộp để mang ngược lại.'
+    + '</span></div><div id="nt-sync" hidden></div>' +
     '<div id="nt-where" class="pn-f"></div><div id="nt-body"></div></div>';
 }
 
@@ -540,6 +543,7 @@ async function ntOpenOne(id) {
     r.setup = q('#nt-setup').value.trim();
     r.tags = q('#nt-tags').value.split(',').map(s => s.trim()).filter(Boolean);
     r.note = q('#nt-note').value.trim();
+    r.edited = Date.now();                               /* mốc để hợp nhất hai kho biết bản nào mới */
     try {
       if (NT.kind === 'art') await NT.db.collection(NT_COL).doc(r.id).set(r);
       else await ntPut('n', r);
@@ -549,6 +553,76 @@ async function ntOpenOne(id) {
     } catch (err) { q('#nt-msg').className = 'nt-msg err'; q('#nt-msg').textContent = 'Chưa lưu được.'; }
   });
 }
+
+/* ---------- ghi một bản ghi vào nơi đang lưu (dùng cho nhập kho và đồng bộ) ---------- */
+async function ntWriteRecord(o, png) {
+  if (NT.kind === 'art') {
+    if (png && !o.asset) {
+      try { o.asset = (await NT.as.upload(ntBlob(png), { type: 'image/png' })).id; } catch (e) { }
+    }
+    await NT.db.collection(NT_COL).doc(o.id).set(o);
+  } else if (NT.kind === 'app') {
+    if (png) await ntApiPost('/__app/note', { op: 'save', id: o.id, file: ntFile(o), png, meta: o });
+    else await ntApiPost('/__app/note', { op: 'put', id: o.id, meta: o });
+    await ntPut('n', o);
+  } else {
+    await ntPut('n', o);
+    if (png) { try { await ntPut('img', png, o.id); } catch (e) { } }
+  }
+  if (png) { const th = await ntThumb(png); if (th) { try { await ntPut('th', th, o.id); } catch (e) { } } }
+}
+const ntWhen2 = r => (r && (r.edited || r.at)) || 0;
+
+/* ---------- ĐỒNG BỘ HAI CHIỀU ----------
+   Hai kho (kho trên máy của phần mềm và kho của artifact) không gọi thẳng nhau được:
+   phần mềm chạy ở 127.0.0.1 trên máy, trang artifact chạy trên claude.ai — trình duyệt chặn
+   gọi chéo, và mở cổng đó ra cho web là nới lỏng bảo vệ của chính máy chủ dự án.
+   Nên một lượt đồng bộ đi qua MỘT file: nhận vào → hợp nhất theo mốc thời gian → trả ra
+   file đã gộp đủ cả hai bên, mang sang bên kia nạp là xong. Không bên nào mất ghi chú. */
+async function ntMergeItems(items) {
+  const cur = await ntList();
+  const by = new Map(cur.map(r => [r.id, r]));
+  let them = 0, cap = 0, giu = 0;
+  for (const o of (items || [])) {
+    if (!o || !o.id) continue;
+    const png = o.png; const rec = Object.assign({}, o); delete rec.png;
+    const old = by.get(rec.id);
+    if (!old) { delete rec.asset; delete rec.path; await ntWriteRecord(rec, png); them++; }
+    else if (ntWhen2(rec) > ntWhen2(old)) {
+      const m = Object.assign({}, old);
+      for (const k of ['side', 'setup', 'tags', 'note', 'edited']) if (k in rec) m[k] = rec[k];
+      await ntWriteRecord(m, null); cap++;
+    } else giu++;
+  }
+  NT.list = await ntList();
+  return { them, cap, giu, tong: NT.list.length };
+}
+async function ntSyncFile() {
+  const i = document.createElement('input');
+  i.type = 'file'; i.accept = 'application/json,.json';
+  const sy = document.getElementById('nt-sy2');
+  const say = (t, k) => { if (sy) { sy.textContent = t; sy.className = 'nt-msg' + (k ? ' ' + k : ''); } };
+  i.addEventListener('change', () => {
+    const f = i.files && i.files[0]; if (!f) return;
+    const fr = new FileReader();
+    fr.onload = async () => {
+      let j; try { j = JSON.parse(fr.result); } catch (e) { say('File không đọc được.', 'err'); return; }
+      say('Đang hợp nhất…');
+      try {
+        const r = await ntMergeItems((j && j.items) || []);
+        await ntDraw();
+        say('Đã gộp: thêm ' + r.them + ', cập nhật ' + r.cap + ', giữ nguyên ' + r.giu
+          + ' · kho nay có ' + r.tong + '. Đang tạo file gộp để mang sang bên kia…', 'ok');
+        await ntExport(true);
+        say('Đã gộp (thêm ' + r.them + ', cập nhật ' + r.cap + ') và tạo file gộp. '
+          + 'Nạp file vừa tạo ở bên kia là hai kho giống nhau.', 'ok');
+      } catch (e) { say('Hợp nhất hỏng: ' + (e && e.message || 'lỗi'), 'err'); }
+    };
+    fr.readAsText(f);
+  });
+  i.click();
+}
+NT.merge = ntMergeItems;
 
 /* ---------- xuất / nhập ---------- */
 async function ntJson(obj, name) {
@@ -639,6 +713,7 @@ async function ntInit() {
     document.getElementById('nt-exp').addEventListener('click', () => ntExport(true));
     document.getElementById('nt-exp2').addEventListener('click', () => ntExport(false));
     document.getElementById('nt-imp').addEventListener('click', ntImport);
+    document.getElementById('nt-sync2').addEventListener('click', ntSyncFile);
     document.getElementById('nt-body').addEventListener('click', e => {
       const c = e.target.closest('.nt-card'); if (c) ntOpenOne(c.dataset.id);
     });
