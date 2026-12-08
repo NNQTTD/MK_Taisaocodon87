@@ -1,7 +1,7 @@
 {
  "v": 1,
- "ver": "4.48",
- "built": "2026-12-08T00:37:57+07:00",
+ "ver": "4.49",
+ "built": "2026-12-08T08:13:43+07:00",
  "note": "Chi ma giao dien Market Desk. Khong co du lieu rieng cua chu du an.",
  "files": {
   "parts/alert.js": {
@@ -37,8 +37,8 @@
    "bytes": 6518
   },
   "parts/nav.js": {
-   "sha256": "411be47d34b683ae6787b87e55b1eac0dd80416516318fb7ff324e8954624521",
-   "bytes": 4914
+   "sha256": "321acfc3830b3069453d66f1b3a54e3e600f8c54435d0982d7b08132f52664d1",
+   "bytes": 8804
   },
   "parts/nf.js": {
    "sha256": "9288da097090da8e05aa1f7c1e1253040f5870bc90da6807b7c8a468e3f5b868",
@@ -93,8 +93,8 @@
    "bytes": 979
   },
   "parts/nav.css": {
-   "sha256": "885f7cdecf5347abcbc2af46ae5ad040d85e068d12f0bf72c73f0ad93d9179cf",
-   "bytes": 1314
+   "sha256": "50dcbf6b22ebc5fb4c8db6c9b2e7f19751bf4135e48d2dd9dd1b683273c2462f",
+   "bytes": 3125
   },
   "parts/notes.css": {
    "sha256": "f2ce03381a2767f07e5c37b5a7d4f652fe4ef3a76230b229b0d0a0aafe132235",

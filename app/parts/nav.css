@@ -17,3 +17,28 @@
 .vnq-bar button:hover{background:var(--hover);color:var(--strong)}
 .vnq-warn{margin:0;padding:6px 14px;border-bottom:1px solid var(--line);
   background:var(--warn-soft);color:var(--fg);font-size:12px;line-height:1.4}
+
+/* ===== Khung hẹp (bản 4.49, 08/12/2026) =====
+   Chủ dự án xem artifact ở cửa sổ vừa phải, không phóng to. Thanh công cụ biểu đồ khi đó
+   tràn ngang và nút chụp chart bị khuất hẳn. Cho thanh xuống hàng thay vì cuộn:
+   không có nút nào bị giấu, không phải kéo đi tìm. */
+@media (max-width:1180px){
+  .tv-top{height:auto;min-height:46px;flex-wrap:wrap;row-gap:2px;padding-top:4px;padding-bottom:4px;overflow:visible}
+  .tv-top .grow{flex:1 0 0}
+  .tv-top .tv-q{order:5}
+  /* nhóm nút bên phải luôn đi cùng nhau, không tách ra hai hàng */
+  .tv-top #ch-ext,.tv-top #tv-shot,.tv-top #ch-fs{flex:0 0 auto}
+}
+/* Thanh cuộn ngang: gợi ý bằng mắt là còn nội dung bị khuất (thanh mảnh, chỉ hiện khi rê chuột) */
+.nav,.mk-tabs,.tabs,.tape-in{scrollbar-width:thin;scrollbar-color:transparent transparent}
+.nav:hover,.mk-tabs:hover,.tabs:hover,.tape-in:hover{scrollbar-color:var(--line-2) transparent}
+.nav::-webkit-scrollbar,.mk-tabs::-webkit-scrollbar,.tabs::-webkit-scrollbar{height:4px}
+.nav::-webkit-scrollbar-thumb,.mk-tabs::-webkit-scrollbar-thumb,.tabs::-webkit-scrollbar-thumb{background:transparent;border-radius:2px}
+.nav:hover::-webkit-scrollbar-thumb,.mk-tabs:hover::-webkit-scrollbar-thumb,.tabs:hover::-webkit-scrollbar-thumb{background:var(--line-2)}
+/* Bản 4.49: khung hẹp vẫn phải bấm được nút chụp biểu đồ.
+   Quy tắc cũ (tv.css @media max-width:760px) ẩn hẳn #tv-shot vì thanh công cụ không đủ chỗ;
+   nay thanh đã xuống hàng nên có chỗ, và chụp chart là việc chính của chủ dự án. */
+@media (max-width:760px){
+  #tv-shot{display:inline-flex!important}
+  .tv-top{height:auto;min-height:46px;flex-wrap:wrap;row-gap:2px;overflow:visible}
+}

@@ -101,3 +101,74 @@ addEventListener('keydown', e => {
 });
 
 navBar();
+
+/* ============================================================
+   CUỘN NGANG VÀ PHÍM MŨI TÊN (bản 4.49, 08/12/2026)
+   Chủ dự án 08/12: "khi tôi lia đến các tab… lia chuột không tự kéo sang trái phải để tìm các tab
+   bị lấp… khi tôi xem chart, muốn bấm biểu tượng chụp lại chart, nhưng màn hình cố định không thể
+   kéo lia sang chỗ có biểu tượng được. Mà tôi lại không muốn phóng to khung hình artifact."
+
+   Ba việc:
+   1. Lăn chuột dọc trên một thanh chỉ cuộn ngang được thì cuộn ngang nó (không cuộn cả trang).
+   2. ← → chuyển tab chính tới/lui (khi không ở trong ô nhập và không có hộp thoại).
+   3. Thanh công cụ biểu đồ xuống hàng khi khung hẹp (xem nav.css) — nút chụp không bao giờ bị khuất.
+   ============================================================ */
+
+/* phần tử cuộn ngang gần nhất: cuộn ngang được, KHÔNG cuộn dọc được */
+function navHScroll(el) {
+  for (let n = el; n && n !== document.body && n.nodeType === 1; n = n.parentElement) {
+    const s = getComputedStyle(n);
+    if (!/(auto|scroll)/.test(s.overflowX)) continue;
+    const dx = n.scrollWidth - n.clientWidth, dy = n.scrollHeight - n.clientHeight;
+    if (dx <= 2) continue;
+    /* Thanh cuộn ngang chiếm vài px chiều cao nên dy hay dương một chút — đừng vì thế mà
+       tưởng là thanh cuộn dọc. Chỉ nhường cho chiều dọc khi nó thật sự cuộn nhiều hơn. */
+    if (dy > dx && dy > 24 && /(auto|scroll)/.test(s.overflowY)) continue;
+    return n;
+  }
+  return null;
+}
+addEventListener('wheel', e => {
+  if (e.ctrlKey || e.metaKey || e.defaultPrevented) return;
+  if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;        // đã là cuộn ngang thật thì không đụng
+  const t = e.target;
+  if (!t || t.nodeType !== 1) return;
+  const el = navHScroll(t);
+  if (!el) return;
+  const d = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * el.clientWidth : e.deltaY;
+  const truoc = el.scrollLeft;
+  el.scrollLeft += d;
+  if (el.scrollLeft !== truoc) e.preventDefault();             // chỉ chặn khi thật sự cuộn được
+}, {passive: false, capture: true});
+
+/* ← → : tab chính tới/lui. Trong một nhóm tab khác (.tabs, .mk-tabs, .fin-tabs…) thì đi trong nhóm đó. */
+function navTabStep(dir) {
+  const act = document.activeElement;
+  const grp = act && act.closest && act.closest('.tabs,.mk-tabs,.fin-tabs,.wl-tabs,.mc-top,.tv-tf,.seg,.nx-flt');
+  if (grp) {
+    const bs = [...grp.querySelectorAll('button,a')].filter(b => b.offsetParent !== null);
+    const i = bs.indexOf(act);
+    if (i >= 0 && bs.length > 1) {
+      const n = bs[(i + dir + bs.length) % bs.length];
+      n.focus(); n.click();
+      if (n.scrollIntoView) n.scrollIntoView({block: 'nearest', inline: 'nearest'});
+      return true;
+    }
+  }
+  const as = [...document.querySelectorAll('#nav a[href^="#/"]')].filter(a => a.offsetParent !== null);
+  if (as.length < 2) return false;
+  let i = as.findIndex(a => a.hasAttribute('aria-current'));
+  if (i < 0) i = 0;
+  const n = as[(i + dir + as.length) % as.length];
+  location.hash = n.getAttribute('href');
+  if (n.scrollIntoView) n.scrollIntoView({block: 'nearest', inline: 'nearest'});
+  return true;
+}
+addEventListener('keydown', e => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) return;
+  const t = e.target, tag = (t && t.tagName) || '';
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag) || (t && t.isContentEditable)) return;
+  if (document.querySelector('.tv-dlg,.v3-pal,.pal:not([hidden]),[role="dialog"]:not([hidden])')) return;
+  if (navTabStep(e.key === 'ArrowRight' ? 1 : -1)) e.preventDefault();
+});
