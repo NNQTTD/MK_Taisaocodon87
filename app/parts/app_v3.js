@@ -2,6 +2,9 @@
 /* V3: Setup của tôi (Entry) · Backtest 79 nhóm · Phòng thử · ⌘K  */
 /* ============================================================ */
 const ENT={d:D.entry||null,pack:null,trades:null,loading:null};
+/* 09/12/2026: smooth() được gọi ở app_v3.js và nf.js nhưng KHÔNG được định nghĩa ở đâu → nút "Xem lệnh", các thẻ tin… lọc xong
+   ném lỗi trước khi cuộn, người dùng bấm mà không thấy gì. Tôn trọng tùy chọn giảm chuyển động của máy. */
+const smooth=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';}catch(e){return 'auto';}};
 if(MK.ind.ent===undefined)MK.ind.ent=1;
 const EVC={DUONG:['Hơn ngẫu nhiên','--up'],AM:['Kém ngẫu nhiên','--down'],'CHUA-KET-LUAN':['Chưa kết luận','--warn'],'N-nho':['Mẫu nhỏ (n<30)','--muted']};
 const MKTV={Coin:'Coin','Cổ phiếu VN':'Cổ phiếu VN',Forex:'Forex','Vàng XAUUSD':'Vàng'};
@@ -34,7 +37,7 @@ function md(src){const L=String(src||'').replace(/\r/g,'').split('\n'),out=[];le
   return out.join('');}
 function drawer(title,sub,html){const w=document.createElement('div');w.className='v3-drawer';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');w.setAttribute('aria-label',title);
   w.innerHTML='<div class="v3-drawer-b"><div class="v3-drawer-h"><div><div class="v3-hd" style="margin:0"><span class="eb">'+esc(sub)+'</span></div><h2 style="margin:6px 0 0;font:400 22px/1.2 var(--serif);color:var(--strong)">'+esc(title)+'</h2></div><button type="button" class="v3-btn" data-x>Đóng</button></div><div class="v3-drawer-c">'+html+'</div></div>';
-  const close=()=>{w.remove();document.removeEventListener('keydown',k);};const k=e=>{if(e.key==='Escape')close();};
+  const close=()=>{w.remove();document.removeEventListener('keydown',k);};const k=e=>{if(e.key==='Escape'){e.preventDefault();close();}};   /* preventDefault: để nav.js không lùi trang (09/12/2026) */
   w.addEventListener('click',e=>{if(e.target===w||e.target.closest('[data-x]'))close();});document.addEventListener('keydown',k);document.body.append(w);w.querySelector('[data-x]').focus();return w;}
 window.ENTV={openDoc:id=>openDoc(id)};   /* cho ngăn chi tiết setup (fin.js) mở quy tắc gốc */
 async function openDoc(id){try{await loadEntry();}catch(e){return;}const d=ENT.pack.docs.find(x=>x.id===id);if(!d)return;
@@ -95,7 +98,8 @@ const SU={code:'',mkt:'all',side:'all',ph:'all',q:'',lim:120,sort:'ent'};
 function setupCodes(s){return s.code.split('/').map(x=>x.trim());}
 function initSetup(){const E=ENT.d;if(!E){$('su-body').innerHTML='<div class="v3-empty">Trang chưa có dữ liệu Hệ thống Entry.</div>';return;}
   const G=E.groups.filter(g=>g.group==='Setup của bạn');
-  $('su-stats').innerHTML=[['Setup',E.setups.length],['Nhóm kiểm định',E.meta.groups],['Lệnh backtest',nf(E.meta.trades,0)]].map(([a,b])=>'<div class="v3-stat"><span>'+a+'</span><b class="num">'+b+'</b></div>').join('');
+  /* 09/12/2026: ba ô số bấm được — nhảy tới phần chi tiết tương ứng (thẻ setup · biểu đồ so với ngẫu nhiên · danh sách lệnh) */
+  $('su-stats').innerHTML=[['Setup',E.setups.length,'su-cards'],['Nhóm kiểm định',E.meta.groups,'su-forest'],['Lệnh backtest',nf(E.meta.trades,0),'su-trades-h']].map(([a,b,g])=>'<button type="button" class="v3-stat su-go" data-su-go="'+g+'" title="Xem chi tiết"><span>'+a+'</span><b class="num">'+b+'</b></button>').join('');
   {const b=document.querySelector('#v-setup .v3-hd .tx-lead b');if(b&&/\d+\s*setup/i.test(b.textContent))b.textContent=E.setups.length+' setup';}  // số setup theo dữ liệu, không để cứng trong template
   suScore();
   $('su-lessons').innerHTML=E.lessons.map((l,i)=>'<div><span>BÀI HỌC 0'+(i+1)+'</span><p>'+esc(l)+'</p></div>').join('');
@@ -120,6 +124,7 @@ function initSetup(){const E=ENT.d;if(!E){$('su-body').innerHTML='<div class="v3
   let qt;$('su-q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{SU.q=e.target.value.trim().toUpperCase();SU.lim=120;drawTrades();},150);});
   $('v-setup').addEventListener('click',e=>{const d=e.target.closest('[data-doc]');if(d){openDoc(d.dataset.doc);return;}
     const dt=e.target.closest('[data-su-det]');if(dt&&window.SUD){SUD.openCode(dt.dataset.suDet,dt);return;}
+    const sg=e.target.closest('[data-su-go]');if(sg){const t=$(sg.dataset.suGo);if(t)t.scrollIntoView({block:'start',behavior:smooth()});return;}
     const c=e.target.closest('[data-su-code]');if(c){SU.code=c.dataset.suCode;$('su-code').value=SU.code;SU.lim=120;drawTrades();$('su-trades-h').scrollIntoView({block:'start',behavior:smooth()});return;}
     const r=e.target.closest('tr[data-ti]');if(r){const t=ENT.trades[+r.dataset.ti];if(!entOpen(t))r.querySelector('td').title='Chưa có nến của mã này trong trang';}
     if(e.target.closest('#su-more')){SU.lim+=200;drawTrades();}});

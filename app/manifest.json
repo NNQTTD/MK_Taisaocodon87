@@ -1,7 +1,7 @@
 {
  "v": 1,
- "ver": "4.54",
- "built": "2026-12-09T08:47:37+07:00",
+ "ver": "4.54b",
+ "built": "2026-12-09T09:05:43+07:00",
  "note": "Chi ma giao dien Market Desk. Khong co du lieu rieng cua chu du an.",
  "files": {
   "diagrams.js": {
@@ -17,8 +17,8 @@
    "bytes": 9423
   },
   "parts/app_v3.js": {
-   "sha256": "e9ce771781e2e4abdfb44431a290c736b6e2d3789640422ccb58c45a81122973",
-   "bytes": 59241
+   "sha256": "6b8ca3d2bbe000440fdb391190bdd754898bb9f338a89c80e966e651232c826e",
+   "bytes": 60186
   },
   "parts/cap.css": {
    "sha256": "92b8c9869b41d63458a68798fd8a6b29323956e337cef670c6b4d8333f46de83",
@@ -33,8 +33,8 @@
    "bytes": 16100
   },
   "parts/fin.css": {
-   "sha256": "f3cd16c610d0e15597b51d18511ec022362437c6fd04b61388494a2b462869e7",
-   "bytes": 43905
+   "sha256": "e12603292ddd6dd5dd1e0e259c2008a574d5549fe2871466eae5ec0e5712fe59",
+   "bytes": 44163
   },
   "parts/fin.js": {
    "sha256": "ae74118524cfa1175f851c3fa4b366c0531eddecfd1aa25e9c61adcb87240c82",
@@ -45,8 +45,8 @@
    "bytes": 12920
   },
   "parts/heat.js": {
-   "sha256": "f4ec035cc225fdf3e17df98b3f363d10d1a58ab0e5b143bc42396a70b2ba84cc",
-   "bytes": 38287
+   "sha256": "d93535ede35d70608f195e6819f9af8bf14179fb636ddf4ece695ead3f997a97",
+   "bytes": 38325
   },
   "parts/loop.css": {
    "sha256": "14e365f2eefef5b3164ce4f4a08fb77c87177d2bf4a982b2b4171fd3ecd65547",
@@ -113,8 +113,8 @@
    "bytes": 59603
   },
   "parts/tv.js": {
-   "sha256": "79e4b2d0fb3839341539788757cf75a0cd259a435c46f0ebd5aff82eb3491e10",
-   "bytes": 106765
+   "sha256": "e5f00e4c525276c69957919c747c470073ff8513d550febb1011a7ff72bc10f2",
+   "bytes": 106843
   },
   "parts/vnq.js": {
    "sha256": "27b62fcf5f8eb8a52e803e48227ee46640badb7572088848b07fb91778c39316",

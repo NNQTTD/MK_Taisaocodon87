@@ -122,7 +122,7 @@ function frame(){const box=$h('hmv');if(!box)return;
   box.addEventListener('input',e=>{if(e.target.id!=='hmv-q')return;st.q=e.target.value.trim().toUpperCase();mark();});
   box.addEventListener('keydown',e=>{if(e.target.id==='hmv-q'&&e.key==='Enter'){const o=BY[st.q]||ROWS.find(x=>x.s.startsWith(st.q));if(o){if(st.view!=='map')setView('map');const L=lay.find(l=>l.o===o);showCard(o,L?cellRect(L):null,true);}}});
   const map=$h('hmv-map');map.addEventListener('mousemove',onMove);map.addEventListener('mouseleave',()=>{if(!pinned)hideCard();});
-  document.addEventListener('keydown',e=>{if($h('v-ban-do').hidden)return;if(e.key==='Escape'){if(pinned){hideCard(true);return;}if(st.zoom){zoom(null);}}});
+  document.addEventListener('keydown',e=>{if($h('v-ban-do').hidden)return;if(e.key==='Escape'){if(pinned){e.preventDefault();hideCard(true);return;}if(st.zoom){e.preventDefault();zoom(null);}}});
   document.addEventListener('click',e=>{if(pinned&&!e.target.closest('#hmv-card,.hmv-t,[data-hs],#hmv-q'))hideCard(true);});
   new MutationObserver(()=>{if(inited&&!$h('v-ban-do').hidden){readPal();draw();}}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
   let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(!$h('v-ban-do').hidden&&$h('hmv-map').clientWidth!==lastW)draw();},150);});}
