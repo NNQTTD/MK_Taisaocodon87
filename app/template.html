@@ -1907,7 +1907,7 @@ function drawExpert(){const E=D.experts||{experts:[]},posts=[];E.experts.forEach
   const who=xWho(),days=posts.map(x=>x.p.date.slice(0,10)).sort(),lastDay=days[days.length-1],age=Math.round((Date.now()-Date.parse(lastDay))/864e5);
   $('xx-sub').textContent=posts.length+' bài · '+E.experts.filter(e=>(e.posts||[]).length).length+' người · đăng '+dmy(days[0])+'–'+dmy(lastDay)+' · Claude đọc '+dmyy(E.version);
   $('xx-stale').textContent='Cũ '+age+' ngày';$('xx-stale').hidden=age<3;
-  /* bản 19/11/2026: nút gọi tác vụ trig_017Z5wZvjf9KH24PHQ5hNwv1 — chạy trên cloud nhưng điều khiển trình duyệt trong app Claude của máy đã nối
+  /* bản 19/11/2026: nút gọi tác vụ (mã tác vụ) — chạy trên cloud nhưng điều khiển trình duyệt trong app Claude của máy đã nối
      (tác vụ nền bản 4.14 không có trình duyệt nên đã bỏ). Mỗi lần bấm: đọc mọi video mới chưa có (bỏ livestream), tối đa 8, viết bài rồi đăng lại trang. */
   if(window.mduSteve)mduSteve($('xx-sl'),who==='steve-le');
   $('xx-sort').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.xs===xSort));

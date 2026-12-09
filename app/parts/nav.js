@@ -94,7 +94,10 @@ addEventListener('touchend', e => {
 
 addEventListener('keydown', e => {
   if (e.key !== 'Escape' || !NAV.st.length) return;
-  if (document.querySelector('.tv-dlg[open], dialog[open]')) return;   // hộp thoại tự xử lý Esc
+  /* 09/12/2026: hộp thoại (tvDlg, kho chart, ô tìm nhanh, ngăn chi tiết) đóng bằng chính phím Esc này ở tầng document —
+     tới đây nó đã bị gỡ khỏi trang nên dò DOM không thấy, rồi lại lùi trang. Hộp nào tự xử lý Esc đều gọi preventDefault. */
+  if (e.defaultPrevented) return;
+  if (document.querySelector('.tv-dlg, .v3-pal, .v3-drawer, dialog[open], #gl-lb:not([hidden])')) return;   // hộp thoại tự xử lý Esc
   const rb = document.getElementById('rb-bar');
   if (rb && !rb.hidden) return;                                        // thanh soát lệnh backtest có Esc riêng
   navBack();

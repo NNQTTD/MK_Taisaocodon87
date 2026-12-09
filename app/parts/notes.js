@@ -371,9 +371,9 @@ function ntForm(dataUrl, seed, onDone) {
     try {
       const where = await ntSaveRecord(rec, dataUrl);
       msg.className = 'nt-msg ok';
-      msg.textContent = 'Đã lưu' + (where ? ' → ' + where : '') + '.';
+      msg.textContent = 'Đã lưu' + (where ? ' → ' + where : '') + '. Xem lại ở mục "Kho của tôi".';
       if (onDone) onDone(rec);
-      setTimeout(() => { try { w.close(); } catch (e) { } }, 900);
+      setTimeout(() => { try { w.close(); } catch (e) { } }, 1600);
     } catch (err) {
       btn.disabled = false;
       msg.className = 'nt-msg err';
@@ -777,7 +777,9 @@ function ntWire() {
           if (!n || n.nodeType !== 1 || !n.classList || !n.classList.contains('tv-shotd')) continue;
           const img = n.querySelector('img');
           const url = img && img.src;
-          if (!url || url.slice(0, 15) !== 'data:image/png') continue;
+          /* 09/12/2026: trước đây so 15 ký tự đầu với chuỗi 14 ký tự 'data:image/png' nên KHÔNG BAO GIỜ khớp —
+             hộp cũ không bao giờ được thay bằng hộp lưu kho (chủ dự án: "chụp xong không biết lưu vào kho như nào") */
+          if (!url || url.indexOf('data:image/png') !== 0) continue;
           try { n.remove(); } catch (e) { }
           ntForm(url, ntCtx(), () => ntDraw());
         }
@@ -785,16 +787,18 @@ function ntWire() {
     }).observe(document.body, { childList: true });
   } catch (e) { }
 
-  /* Ctrl+Shift+K: chụp biểu đồ đang xem */
+  /* Ctrl+Shift+K: chụp biểu đồ đang xem.
+     09/12/2026: bắt ở pha capture của window và chặn lan truyền — trước đây phím Ctrl+K của ô tìm nhanh (app_v3.js)
+     cũng nhận Ctrl+Shift+K nên chụp xong lại bật thêm ô "Tìm mọi thứ". e.code để chạy cả khi bàn phím đang gõ tiếng Việt. */
   addEventListener('keydown', e => {
-    if (!(e.ctrlKey || e.metaKey) || !e.shiftKey || (e.key !== 'K' && e.key !== 'k')) return;
+    if (!(e.ctrlKey || e.metaKey) || !e.shiftKey || e.altKey || !(e.key === 'K' || e.key === 'k' || e.code === 'KeyK')) return;
+    e.preventDefault(); e.stopImmediatePropagation();
     if (document.querySelector('.tv-dlg')) return;
-    e.preventDefault();
     const b = document.getElementById('tv-shot');
     if (b && b.offsetParent !== null) { b.click(); return; }
     if (typeof tvShot === 'function') { try { tvShot(); return; } catch (err) { } }
     if (!/^#\/thi-truong/.test(location.hash)) location.hash = '#/thi-truong';
-  });
+  }, true);
   ntDetect();
 }
 if (document.readyState === 'loading') addEventListener('DOMContentLoaded', ntWire);

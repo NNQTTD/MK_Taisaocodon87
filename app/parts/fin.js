@@ -519,8 +519,7 @@ window.RSV={init:()=>{rsDraw();galDraw();},
   /* cho ô Tìm nhanh (app_v3.js, 19/11/2026): tên quy tắc và mở một quy tắc ở bảng Nghiên cứu lặp kèm danh sách lệnh */
   name:p=>RSN[p]||p,open:rid=>{RS.mk='all';RS.g='all';RS.rid=rid;RS.pg=0;RS.tf='all';rsDraw();rsTrades(true);
     const r=[...document.querySelectorAll('#rs-box tr[data-rid]')].find(x=>x.dataset.rid===rid);if(r)r.scrollIntoView({block:'center'});}};
-/* mở kho ảnh từ trang khác (Setup của tôi): chọn quy tắc rồi cuộn tới */
-window.GLV={show:sel=>{GL.sel=sel||'my';GL.mk='all';GL.tf='all';GL.n=36;go('#/backtest');setTimeout(()=>{galDraw().then(()=>{const g=$f('gal-box');if(g)g.scrollIntoView({block:'start'});});},250);}};
+/* (bản 4.54: window.GLV chỉ còn định nghĩa ở cuối tệp — trước đây có 2 bản, bản sau ghi đè bản có chuyển trang) */
 
 /* ---------- Kho ảnh entry lệnh backtest (bản 4.22, 12/11/2026) ----------
    Khối #rs-gal (mdscan/research.py gallery_rows): 60 lệnh gần nhất của mỗi setup ★ và quy tắc hạng A, B, kèm cửa sổ nến quanh lệnh.
@@ -640,18 +639,125 @@ function glOpen(i){const it=GL.list[i];if(!it)return;GL.i=i;let lb=document.getE
     (U[rsSym(sym)]&&!GLINTRA[r.market]?'<button type="button" data-gl="full" class="gl-full">Mở biểu đồ đầy đủ ↗</button>':'')+'</footer></div>';
   lb.hidden=false;document.documentElement.classList.add('gl-open');}
 function glClose(){const lb=document.getElementById('gl-lb');if(lb)lb.hidden=true;document.documentElement.classList.remove('gl-open');
-  const c=document.querySelector('#gal-box [data-gi="'+GL.i+'"]');if(c){c.focus({preventScroll:true});c.scrollIntoView({block:'nearest'});}}
+  const c=document.querySelector('.sud [data-gi="'+GL.i+'"]')||document.querySelector('#gal-box [data-gi="'+GL.i+'"]');if(c){c.focus({preventScroll:true});c.scrollIntoView({block:'nearest'});}}
 function glFull(){const it=GL.list[GL.i];if(!it)return;const {r,x}=it;glClose();
   RB.list=GL.list.map(({r:r2,x:y2})=>({sym:rsSym(y2[0]),sig:y2[1],ent:y2[2],ex:y2[3],entry:y2[7],stop:y2[8],R:y2[9],day:glDay(y2[2]),lab:(RSN[r2.pattern]||r2.pattern)+' · vào '+dmy2(glDay(y2[2]))+' · '+(y2[9]>0?'+':y2[9]<0?'−':'')+nf(Math.abs(y2[9]),2)+'R'}));rbOpen(GL.i);}
 addEventListener('keydown',e=>{const lb=document.getElementById('gl-lb');if(!lb||lb.hidden||e.altKey||e.ctrlKey||e.metaKey)return;
   if(e.key==='Escape'){e.preventDefault();e.stopPropagation();glClose();}else if(e.key==='ArrowRight'){e.preventDefault();glOpen(GL.i+1);}else if(e.key==='ArrowLeft'){e.preventDefault();glOpen(GL.i-1);}},true);
 
 
+/* ---------- Chi tiết một setup (bản 4.54, 09/12/2026) ----------
+   Chủ dự án 09/12: "khu vực setup của tôi, tôi kích vào các phần đều ko thấy hiện chi tiết … khi kích vào sẽ chi tiết".
+   Bấm một dòng ở Bảng điểm setup (hoặc nút "Chi tiết" trên thẻ setup) mở ngăn chi tiết NGAY TẠI CHỖ, không chuyển trang:
+   kết luận + 3 giai đoạn (D.research.rules[].final — số chính thức), đường R cộng dồn, profit factor, sụt giảm tối đa…
+   tính từ danh sách lệnh (#rs-trades: tối đa 400 lệnh gần nhất mỗi quy tắc — bị cắt thì ghi rõ và không tính giai đoạn thiếu),
+   cách vào lệnh (D.entry.setups), vị trí stop, bộ lọc đã thử, "học từ ảnh", ảnh từng lệnh, cùng setup ở thị trường khác.
+   Chỉ số tính GIỐNG mdscan.backtest.extra_metrics (kiểm chéo trong webapp/tests/test_setup_detail.py). */
+const SUD={rid:null,w:null,n:12};
+const SUDC={MMR:'MA20 + MACD + RSI',MMRA:'MA20 + MACD + RSI + ADX > 25',T0:'Chạm EMA33 trong cờ, vào ngay',TA:'Chạm EMA33 trong cờ, chờ kích hoạt',P2:'P2 tiến sát EMA200 từ dưới',B:'B cắt lên EMA200',P3:'P3 retest EMA200 (stop hẹp)',P3W:'P3 retest EMA200 (stop rộng)',FLG:'Cờ nén breakout'};
+const SUDG={A:['Đứng vững ngoài mẫu','--up','hơn lệnh ngẫu nhiên ở cả 3 giai đoạn và có lãi sau phí từ giai đoạn chấm điểm'],B:['Dương, chưa chắc','--warn','dương nhưng chưa tách được khỏi lệnh ngẫu nhiên'],C:['Không hơn ngẫu nhiên','--down','không hơn lệnh ngẫu nhiên cùng tháng, cùng độ rộng stop'],'?':['Chưa đủ dữ liệu','--muted','dưới 30 lệnh ở giai đoạn chấm điểm']};
+const sudCode=p=>String(p).replace(/^MY_|_SELL$/g,'');
+const sudName=r=>(SUDC[sudCode(r.pattern)]||String(RSN[r.pattern]||r.pattern).replace(/^★\s*/,''))+(String(r.pattern).endsWith('_SELL')?' · Sell':'');
+const sudNum=(v,d)=>v==null||!isFinite(v)?(v===Infinity?'∞':'–'):nf(v,d==null?2:d);
+function sudPhases(r){const sp=((D.research.meta||{}).split||{})[r.market]||[2022,2024],a=sp[0],b=sp[1];
+  return [['train','Chọn bộ lọc','≤ '+(a-1),y=>y<a],['valid','Xác nhận',b-1>a?a+'–'+String(b-1).slice(-2):String(a),y=>y>=a&&y<b],['test','Chấm điểm',b+' → nay',y=>y>=b]];}
+async function sudTrades(){if(!RS.tr){const el=$f('rs-trades');try{RS.tr=el?await gunzipB64(el.textContent):{};}catch(e){RS.tr={};}}return RS.tr;}
+/* t = [mã, giờ tín hiệu, giờ vào, giá vào, stop, R sau phí, số nến giữ, lý do thoát, giờ thoát, ngày vào] */
+function sudStats(L){const n=L.length;if(!n)return null;const s=L.slice().sort((x,y)=>x[2]-y[2]);
+  let eq=0,pk=0,pkI=-1,dd=0,ddA=-1,ddB=-1,gw=0,gl=0,nw=0,nl=0,run=0,mrun=0,bars=0,ss=0;
+  s.forEach((t,i)=>{const r=+t[5]||0;eq+=r;ss+=r*r;if(eq>pk){pk=eq;pkI=i;}else if(pk-eq>dd){dd=pk-eq;ddA=pkI;ddB=i;}
+    if(r>0){gw+=r;nw++;run=0;}else if(r<0){gl-=r;nl++;run++;if(run>mrun)mrun=run;}bars+=+t[6]||0;});
+  const mean=eq/n,sd=n>1?Math.sqrt(Math.max(0,(ss-n*mean*mean)/(n-1))):0;
+  return {n,s,win:100*nw/n,avg:mean,sum:eq,pf:gl>0?gw/gl:(nw?Infinity:NaN),payoff:nw&&nl?(gw/nw)/(gl/nl):NaN,sharpe:sd>0?mean/sd:NaN,dd,rec:dd>0?eq/dd:NaN,streak:mrun,bars:bars/n,ddA,ddB};}
+function sudCurve(st,r){const s=st.s,n=s.length,W=720,H=200,L=46,RM=14,T=12,B=26;let y=0;const ys=[0];s.forEach(t=>{y+=+t[5]||0;ys.push(y);});
+  const lo=Math.min(0,...ys),hi=Math.max(0,...ys),pad=(hi-lo)*.08||1,a=lo-pad,b=hi+pad,X=i=>L+i/n*(W-L-RM),Y=v=>T+(b-v)/(b-a)*(H-T-B);
+  const step=(b-a)/4,mag=Math.pow(10,Math.floor(Math.log10(step))),tk=[1,2,2.5,5,10].map(k=>k*mag).find(k=>k>=step)||step,ticks=[];for(let v=Math.ceil(a/tk)*tk;v<=b;v+=tk)ticks.push(+v.toFixed(6));
+  let g='';const ph=sudPhases(r),yr=t=>+String(t[9]).slice(0,4);
+  ph.forEach(([k,lab,per,inP],j)=>{const i0=s.findIndex(t=>inP(yr(t)));if(i0<0)return;let i1=i0;while(i1<n&&inP(yr(s[i1])))i1++;
+    g+='<rect x="'+X(i0).toFixed(1)+'" y="'+T+'" width="'+Math.max(1,X(i1)-X(i0)).toFixed(1)+'" height="'+(H-T-B)+'" class="sud-ph p'+j+'"/><text x="'+(X(i0)+4).toFixed(1)+'" y="'+(H-8)+'" class="sud-tx">'+esc(per)+'</text>';});
+  ticks.forEach(v=>{g+='<line x1="'+L+'" x2="'+(W-RM)+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'" class="'+(v===0?'sud-z':'sud-gr')+'"/><text x="'+(L-6)+'" y="'+(Y(v)+4).toFixed(1)+'" text-anchor="end" class="sud-tx">'+(v>0?'+':v<0?'−':'')+nf(Math.abs(v),tk<1?1:0)+'</text>';});
+  if(st.dd>0&&st.ddB>=0)g+='<rect x="'+X(st.ddA+1).toFixed(1)+'" y="'+Y(ys[st.ddA+1]).toFixed(1)+'" width="'+Math.max(1.5,X(st.ddB+1)-X(st.ddA+1)).toFixed(1)+'" height="'+Math.max(1,Y(ys[st.ddB+1])-Y(ys[st.ddA+1])).toFixed(1)+'" class="sud-dd"><title>Sụt giảm tối đa −'+nf(st.dd,2)+'R</title></rect>';
+  g+='<polyline points="'+ys.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ')+'" class="sud-ln '+(y>=0?'up':'down')+'"/>';
+  return '<svg viewBox="0 0 '+W+' '+H+'" class="sud-svg" role="img" aria-label="Đường R cộng dồn '+n+' lệnh, kết thúc '+(y>=0?'+':'−')+nf(Math.abs(y),1)+'R, sụt giảm tối đa '+nf(st.dd,1)+'R">'+g+'</svg>';}
+function sudOpenDoc(id){try{if(window.ENTV&&ENTV.openDoc)ENTV.openDoc(id);}catch(e){}}
+function sudClose(){const w=SUD.w;if(!w)return;SUD.w=null;w.remove();document.removeEventListener('keydown',sudKey);const f=SUD.from;SUD.from=null;if(f&&f.isConnected)try{f.focus({preventScroll:true});}catch(e){}}
+function sudKey(e){if(e.key==='Escape'&&SUD.w&&!document.querySelector('#gl-lb:not([hidden])')){e.preventDefault();sudClose();}}
+addEventListener('hashchange',()=>{if(SUD.w)sudClose();});
+async function sudOpen(rid,from){const R=D.research;if(!R||!R.rules)return false;const r=R.rules.find(x=>x.rid===rid);if(!r)return false;
+  if(from)SUD.from=from;SUD.rid=rid;SUD.n=12;
+  let w=SUD.w;if(!w){w=document.createElement('div');w.className='v3-drawer sud';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');SUD.w=w;document.body.append(w);
+    w.addEventListener('click',e=>{if(e.target===w||e.target.closest('[data-sud-x]')){sudClose();return;}
+      const m=e.target.closest('[data-sud-rid]');if(m){sudOpen(m.dataset.sudRid);return;}
+      const d=e.target.closest('[data-sud-doc]');if(d){sudOpenDoc(d.dataset.sudDoc);return;}
+      if(e.target.closest('[data-sud-gal]')){const id=SUD.rid;sudClose();window.GLV.show(id);return;}
+      if(e.target.closest('[data-sud-rs]')){const id=SUD.rid;sudClose();go('#/backtest');setTimeout(()=>{try{window.RSV.open(id);}catch(err){}},300);}});
+    document.addEventListener('keydown',sudKey);}
+  w.setAttribute('aria-label','Chi tiết setup '+sudName(r));
+  const t=(r.final||{}).test||{},G=SUDG[r.grade]||SUDG['?'],lossB=r.grade==='B'&&!((t.R||0)>0),vd=lossB?['Lỗ dù hơn ngẫu nhiên','--down','hơn lệnh ngẫu nhiên nhưng vẫn lỗ sau phí ở giai đoạn chấm điểm']:G;
+  const ph=sudPhases(r),E=D.entry||{},code=sudCode(r.pattern),su=(E.setups||[]).find(s=>String(s.code).split('/').map(x=>x.trim()).includes(code)),docs=(E.docs||[]).filter(d=>(d.codes||[]).includes(code));
+  const sib=R.rules.filter(x=>x.pattern===r.pattern),ord={A:0,B:1,'?':2,C:3};
+  const filt=r.filter&&r.filter.indexOf('không lọc')<0?r.filter:'',stp=(r.stops||[]).find(x=>x.picked)||(r.stops||[])[0];
+  const head='<div class="v3-drawer-h"><div><div class="v3-hd" style="margin:0"><span class="eb">Setup của tôi · chi tiết</span></div><h2 class="sud-h"><i class="su-g" style="--c:var('+vd[1]+')">'+esc(r.grade)+'</i>'+esc(sudName(r))+'</h2>'+
+    '<p class="sud-sub">'+esc(RSK[r.market]||r.market)+' · '+esc(rsMg(r.mgmt))+(filt?' · lọc: '+esc(filt):' · không lọc')+'</p></div><button type="button" class="v3-btn" data-sud-x>Đóng</button></div>';
+  let h='';
+  if(sib.length>1)h+='<div class="sud-mk" role="group" aria-label="Cùng setup ở thị trường khác">'+sib.sort((a,b)=>ord[a.grade]-ord[b.grade]).map(x=>'<button type="button" data-sud-rid="'+esc(x.rid)+'" aria-pressed="'+(x.rid===rid)+'"><i class="su-g" style="--c:var('+(SUDG[x.grade]||SUDG['?'])[1]+')">'+esc(x.grade)+'</i>'+esc(RSK[x.market]||x.market)+' <small>'+rsx(((x.final||{}).test||{}).R)+'</small></button>').join('')+'</div>';
+  h+='<section class="sud-v" style="--c:var('+vd[1]+')"><b>'+esc(vd[0])+'</b> — '+esc(vd[2])+'.'+
+    (t.n?'<p>Giai đoạn chấm điểm ('+esc(ph[2][2])+'): <b>'+nf(t.n,0)+' lệnh</b>, thắng <b>'+nf(t.win,0)+'%</b>, <b class="'+sgn(t.R)+'">'+rsx(t.R)+'</b>/lệnh sau phí; hơn lệnh ngẫu nhiên <b class="'+sgn(t.x)+'">'+rsx(t.x)+'</b>'+(t.lo!=null?' (dải tin cậy 95%: '+rsx(t.lo)+' … '+rsx(t.hi)+')':'')+'.</p>':'')+
+    (r.note?'<p class="sud-note">'+esc(r.note)+'</p>':'')+'</section>';
+  h+='<h3 class="sud-t">Ba giai đoạn <small>chọn bộ lọc → xác nhận → chấm điểm; không tinh chỉnh trên giai đoạn chấm</small></h3><div class="fin-tw"><table class="rs-tbl sud-pt"><thead><tr><th scope="col">Giai đoạn</th><th scope="col" class="num">Lệnh</th><th scope="col" class="num">Thắng</th><th scope="col" class="num">R/lệnh</th><th scope="col" class="num" title="R hơn lệnh ngẫu nhiên cùng mã, cùng tháng, cùng độ rộng stop">Hơn ngẫu nhiên</th><th scope="col" class="num" title="Tổng R thắng / tổng R thua">Profit factor</th><th scope="col" class="num" title="Sụt giảm sâu nhất của đường R cộng dồn">Sụt giảm tối đa</th></tr></thead><tbody id="sud-pt">'+
+    ph.map(([k,lab,per])=>{const s=(r.final||{})[k]||{};return '<tr data-ph="'+k+'"><th scope="row">'+lab+' <small>'+esc(per)+'</small></th><td class="num">'+(s.n!=null?nf(s.n,0):'–')+'</td><td class="num">'+(s.win!=null?nf(s.win,0)+'%':'–')+'</td><td class="num"><b class="'+sgn(s.R)+'">'+rsx(s.R)+'</b></td><td class="num"><span class="'+sgn(s.x)+'">'+rsx(s.x)+'</span>'+(s.lo!=null?'<small>'+rsx(s.lo)+' … '+rsx(s.hi)+'</small>':'')+'</td><td class="num sud-pf">…</td><td class="num sud-dd2">…</td></tr>';}).join('')+'</tbody></table></div>';
+  h+='<h3 class="sud-t">Đường R cộng dồn <small id="sud-cv-s">đang tải danh sách lệnh…</small></h3><div id="sud-cv" class="sud-cv"></div><dl class="sud-kpi" id="sud-kpi"></dl>';
+  h+='<h3 class="sud-t">Cách vào lệnh</h3><div class="sud-rule">'+(su?'<p><b>Quy tắc gốc · '+esc(su.name)+'.</b> '+esc(su.rule)+'</p>':'<p>'+esc(String(RSN[r.pattern]||r.pattern).replace(/^★\s*/,''))+'.</p>')+
+    '<ul class="tx-k"><li><b>Thoát (bản đang chấm điểm):</b> '+esc(rsMg(r.mgmt))+'.</li>'+(stp?'<li><b>Stop:</b> '+esc(RSV2[stp.sv]||stp.sv)+' · rộng trung bình '+nf(stp.stop_atr,2)+' ATR · '+nf(stp.stopped,0)+'% số lệnh chạm stop.</li>':'')+
+    '<li><b>Bộ lọc:</b> '+(filt?esc(r.filter):'không lọc — dùng quy tắc gốc')+(r.tried?' (đã thử '+nf(r.tried,0)+' cách)':'')+'.</li>'+(r.rr?'<li>R:R '+nf(r.rr,0)+':1 cần thắng trên '+nf(100/(1+r.rr),0)+'% số lệnh để hòa vốn (chưa kể phí).</li>':'')+'</ul>'+
+    (docs.length?'<div class="sud-docs">'+docs.map(d=>'<button type="button" class="v3-btn" data-sud-doc="'+esc(d.id)+'">'+esc(d.title.length>40?d.title.slice(0,38)+'…':d.title)+'</button>').join('')+'</div>':'')+'</div>';
+  if((r.stops||[]).length>1)h+='<details class="rs-stops"><summary>So sánh vị trí stop ('+r.stops.length+' biến thể)</summary><div class="fin-tw"><table class="rs-tbl"><thead><tr><th scope="col">Vị trí stop</th><th scope="col" class="num">Rộng (ATR)</th><th scope="col" class="num">'+esc(ph[0][2])+'</th><th scope="col" class="num">'+esc(ph[1][2])+'</th><th scope="col" class="num">'+esc(ph[2][2])+'</th><th scope="col" class="num">Chạm stop</th></tr></thead><tbody>'+
+    r.stops.map(x=>'<tr'+(x.picked?' class="on"':'')+'><th scope="row">'+esc(RSV2[x.sv]||x.sv)+(x.picked?' <small>đang dùng</small>':'')+'</th><td class="num">'+nf(x.stop_atr,2)+'</td>'+rsCell(x.train)+rsCell(x.valid)+rsCell(x.test)+'<td class="num">'+nf(x.stopped,0)+'%</td></tr>').join('')+'</tbody></table></div></details>';
+  if((r.rounds||[]).length){const ps=r.rounds.filter(x=>x.pass).length;h+='<details class="rs-stops"><summary>Bộ lọc đã thử: '+r.rounds.length+' cách, '+ps+' qua vòng xác nhận</summary><div class="fin-tw"><table class="rs-tbl"><thead><tr><th scope="col">Vòng</th><th scope="col">Bộ lọc</th><th scope="col" class="num">'+esc(ph[0][2])+'</th><th scope="col" class="num">'+esc(ph[1][2])+'</th><th scope="col">Kết quả</th></tr></thead><tbody>'+
+    r.rounds.map(x=>'<tr'+(x.pass?' class="on"':'')+'><td class="num">'+esc(x.round)+'</td><th scope="row" style="white-space:normal">'+esc(x.filter)+'</th>'+rsCell(x.train)+rsCell(x.valid)+'<td>'+(x.pass?'qua':'loại')+'</td></tr>').join('')+'</tbody></table></div></details>';}
+  h+=glLessons(r);
+  h+='<h3 class="sud-t">Ảnh từng lệnh <small>mới → cũ · bấm ảnh để xem lớn, ← → sang lệnh</small></h3><div id="sud-gal"></div>';
+  h+='<div class="sud-go"><button type="button" class="v3-btn gold" data-sud-gal>Mở kho ảnh đầy đủ ›</button><button type="button" class="v3-btn" data-sud-rs>Danh sách lệnh trên bảng Nghiên cứu ›</button></div>'+
+    '<p class="hmv-note">Nghiên cứu chạy '+esc(R.meta.at)+'. Kết quả backtest mô phỏng trên dữ liệu quá khứ (đã trừ phí, chưa tính trượt giá và vốn nếu chưa mô phỏng); chưa kiểm chứng bằng giao dịch thật; không phải khuyến nghị đầu tư.</p>';
+  w.innerHTML='<div class="v3-drawer-b">'+head+'<div class="v3-drawer-c">'+h+'</div></div>';
+  try{w.querySelector('[data-sud-x]').focus({preventScroll:true});}catch(e){}
+  /* danh sách lệnh → đường R + chỉ số (tính như mdscan.backtest.extra_metrics) */
+  const myRid=rid;sudTrades().then(TR=>{if(SUD.rid!==myRid||!SUD.w)return;const L=TR[rid]||[],cv=$f('sud-cv'),cs=$f('sud-cv-s'),kp=$f('sud-kpi');
+    if(!L.length){cs.textContent='bản dựng này chưa có danh sách lệnh của quy tắc';cv.innerHTML='';w.querySelectorAll('.sud-pf,.sud-dd2').forEach(c=>c.textContent='–');return;}
+    const cut=(r.n_all||0)>L.length,st=sudStats(L),yr=x=>+String(x[9]).slice(0,4);
+    cs.textContent=cut?nf(L.length,0)+' lệnh gần nhất trên tổng '+nf(r.n_all,0)+' lệnh (trang chỉ giữ 400 lệnh mỗi quy tắc)':'đủ '+nf(L.length,0)+' lệnh, xếp theo ngày vào';
+    cv.innerHTML=sudCurve(st,r);
+    kp.innerHTML=[['Lệnh',nf(st.n,0)],['Thắng',nf(st.win,1)+'%'],['R trung bình',rsx(st.avg)],['Tổng R',(st.sum>0?'+':st.sum<0?'−':'')+nf(Math.abs(st.sum),1)+'R'],['Profit factor',sudNum(st.pf)],['Sụt giảm tối đa',st.dd>0?'−'+nf(st.dd,2)+'R':'0R'],['Recovery',sudNum(st.rec)],['Thắng TB / thua TB',sudNum(st.payoff)],['Chuỗi thua dài nhất',st.streak+' lệnh'],['Giữ trung bình',nf(st.bars,1)+' nến']]
+      .map(([a,b])=>'<div><dt>'+a+'</dt><dd class="num">'+b+'</dd></div>').join('');
+    ph.forEach(([k,lab,per,inP])=>{const tr=w.querySelector('#sud-pt tr[data-ph="'+k+'"]');if(!tr)return;const sub=L.filter(x=>inP(yr(x))),f=((r.final||{})[k]||{}).n;
+      const ok=sub.length&&sub.length===f,s2=ok?sudStats(sub):null;
+      tr.querySelector('.sud-pf').textContent=s2?sudNum(s2.pf):'–';tr.querySelector('.sud-dd2').textContent=s2?(s2.dd>0?'−'+nf(s2.dd,2)+'R':'0R'):'–';
+      if(!ok&&f)tr.querySelector('.sud-pf').title=tr.querySelector('.sud-dd2').title='Danh sách lệnh trong trang không đủ lệnh của giai đoạn này';});});
+  /* ảnh từng lệnh */
+  const gb=$f('sud-gal'),ix=glIx();
+  if(!ix||!ix.of[rid]){gb.innerHTML='<p class="fin-na">Quy tắc này chưa có ảnh lệnh trong kho.</p>';}
+  else{gb.innerHTML='<p class="fin-na">Đang tải ảnh lệnh…</p>';glNeed([rid]).then(()=>{if(SUD.rid!==myRid||!SUD.w)return;const items=(GL.d[rid]||[]).map(x=>({r,x})).sort((p,q)=>q.x[2]-p.x[2]);
+      const draw=()=>{gb.innerHTML='<div class="gl-grid sud-grid">'+items.slice(0,SUD.n).map(glCard).join('')+'</div>'+(items.length>SUD.n?'<button type="button" class="fin-more" data-sud-more>Xem thêm ('+nf(items.length-SUD.n,0)+' ảnh)</button>':'');};
+      draw();gb.onclick=e=>{const c=e.target.closest('[data-gi]');if(c){GL.list=items;glOpen(+c.dataset.gi);return;}if(e.target.closest('[data-sud-more]')){SUD.n+=24;draw();}};})
+    .catch(e=>{gb.innerHTML='<p class="fin-na">'+esc(e.message||String(e))+'</p>';});}
+  return true;}
+window.SUD={open:sudOpen,close:sudClose,stats:sudStats,
+  /* mở theo mã setup (thẻ setup): quy tắc tốt nhất của mã đó */
+  openCode(code,from){const R=D.research;if(!R||!R.rules)return false;const cs=String(code).split('/').map(x=>x.trim()),ord={A:0,B:1,'?':2,C:3};
+    const rs=R.rules.filter(r=>/^MY_/.test(r.pattern)&&cs.includes(sudCode(r.pattern))).sort((a,b)=>ord[a.grade]-ord[b.grade]||((((b.final||{}).test||{}).R??-9)-(((a.final||{}).test||{}).R??-9)));
+    return rs.length?sudOpen(rs[0].rid,from):false;},
+  has(code){const R=D.research;if(!R||!R.rules)return false;const cs=String(code).split('/').map(x=>x.trim());return R.rules.some(r=>/^MY_/.test(r.pattern)&&cs.includes(sudCode(r.pattern)));}};
+
 /* ---------- gắn vào biểu đồ ---------- */
 {const _dc=drawChart;drawChart=async function(){const p=_dc.apply(this,arguments);try{show(MK.sym);}catch(e){}return p;};}
 window.FINV={show,loadLite,isStock};
-/* bản 4.34: mở kho ảnh entry ở một quy tắc (gọi từ khối Nới rộng stop) */
-window.GLV={show(rid){GL.sel=rid;GL.n=36;GL.kf='all';galDraw().then(()=>{const b=$f('gal-box');if(b)b.scrollIntoView({block:'start'});});},
+/* Mở kho ảnh entry ở một quy tắc hoặc một nhóm ('my', 'ab'…).
+   bản 4.54 (09/12/2026): MỘT định nghĩa duy nhất. Trước đó bản 4.34 (khối Nới rộng stop) ghi đè bản 4.23 vốn có chuyển trang,
+   nên bấm ở "Setup của tôi" chỉ vẽ kho ảnh vào trang Backtest đang ẩn — người dùng bấm mà không thấy gì.
+   Nay: đang ở trang khác thì chuyển sang Backtest trước; kho ảnh đang nằm trong ô của bàn soát (loop.js) mà ô đó ẩn thì đưa về chỗ cũ. */
+function glPark(){const g=$f('gal-box'),rb=$f('rs-box');if(g&&rb&&g.parentElement!==rb.parentElement&&(!g.offsetParent||g.closest('[hidden]')))rb.after(g);}
+window.GLV={show(sel){GL.sel=sel||'my';GL.mk='all';GL.tf='all';GL.per='all';GL.kf='all';GL.n=36;const here=/^#\/backtest/.test(location.hash);if(!here)go('#/backtest');
+    setTimeout(()=>{glPark();galDraw().then(()=>{const b=$f('gal-box');if(b&&!b.hidden)b.scrollIntoView({block:'start'});});},here?0:250);},
   /* bản 4.46: vẽ kho ảnh của một quy tắc tại chỗ (thẻ "Ảnh từng lệnh" trong bàn soát Backtest), không cuộn trang */
   draw(rid){GL.sel=rid;GL.n=36;GL.kf='all';return galDraw();}};
 /* bản 4.35: cho bảng vòng lặp (loop.js) mở đúng một lệnh — ảnh trong kho ảnh nếu có, hoặc lần lượt trên biểu đồ đầy đủ */

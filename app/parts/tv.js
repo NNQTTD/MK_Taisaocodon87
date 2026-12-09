@@ -459,7 +459,7 @@ function drwInit(){const ov=$('tv-ov'),pane=$('tv-p0');let down=false;
    - Nút "Cập nhật giá"/"Cập nhật tin": chạy tác vụ đám mây qua connector Claude Code Remote (fire_trigger);
      trang mới có sau khi tác vụ đăng lại (giá ~30–40 phút, tin ~10–15 phút).
    ============================================================ */
-const MDU={srv:'Claude Code Remote',tool:'fire_trigger',ids:{price:'trig_01NQwnMCmraXigLjN26DeiCo',news:'trig_01Y1Ln5ghe7m7yf9znc9mLfX',steve:'trig_017Z5wZvjf9KH24PHQ5hNwv1'},
+const MDU={srv:'Claude Code Remote',tool:'fire_trigger',ids:{price:'',news:'',steve:''},
   eta:{price:'45–60 phút',news:'10–15 phút',steve:'10–40 phút (mỗi video 3–5 phút)'},cool:{price:60*60e3,news:20*60e3,steve:40*60e3}};
 MKT.unshift(['cus','★ Của tôi']);MK.sort=store.get('mk-sort','mine');
 let WS=null;const WSX={db:null,uid:null,t:0,busy:false,dirty:false,drag:null,edit:false};

@@ -36,6 +36,7 @@ function drawer(title,sub,html){const w=document.createElement('div');w.classNam
   w.innerHTML='<div class="v3-drawer-b"><div class="v3-drawer-h"><div><div class="v3-hd" style="margin:0"><span class="eb">'+esc(sub)+'</span></div><h2 style="margin:6px 0 0;font:400 22px/1.2 var(--serif);color:var(--strong)">'+esc(title)+'</h2></div><button type="button" class="v3-btn" data-x>Đóng</button></div><div class="v3-drawer-c">'+html+'</div></div>';
   const close=()=>{w.remove();document.removeEventListener('keydown',k);};const k=e=>{if(e.key==='Escape')close();};
   w.addEventListener('click',e=>{if(e.target===w||e.target.closest('[data-x]'))close();});document.addEventListener('keydown',k);document.body.append(w);w.querySelector('[data-x]').focus();return w;}
+window.ENTV={openDoc:id=>openDoc(id)};   /* cho ngăn chi tiết setup (fin.js) mở quy tắc gốc */
 async function openDoc(id){try{await loadEntry();}catch(e){return;}const d=ENT.pack.docs.find(x=>x.id===id);if(!d)return;
   drawer(d.title,(d.kind==='Quy tắc'?'Quy tắc gốc':'Báo cáo')+' · '+d.path,'<div class="md">'+md(d.md)+'</div><p class="src" style="margin-top:24px">Nguồn: repo NNQTTD/trading-screener-Quang, '+esc(d.path)+'. Nội dung do người dùng và các phiên Claude trước viết; số liệu trong bài theo ngày ghi trong bài.</p>');}
 
@@ -56,7 +57,7 @@ const evPill=ev=>{const e=EVC[ev]||[ev,'--muted'];return '<span class="v3-ev" st
 
 /* ---------- SETUP CỦA TÔI ---------- */
 /* bản 4.23: bảng điểm setup của bạn trên toàn bộ universe (vòng nghiên cứu mới nhất, D.research), đặt đầu trang cho dễ thấy */
-const SUN={MMR:'MA20 + MACD + RSI',T0:'Chạm EMA33 trong cờ, vào ngay',TA:'Chạm EMA33 trong cờ, chờ kích hoạt',P2:'P2 tiến sát EMA200 từ dưới',B:'B cắt lên EMA200',P3:'P3 retest EMA200 (stop hẹp)',P3W:'P3 retest EMA200 (stop rộng)',FLG:'Cờ nén breakout'},
+const SUN={MMR:'MA20 + MACD + RSI',MMRA:'MA20 + MACD + RSI + ADX > 25',T0:'Chạm EMA33 trong cờ, vào ngay',TA:'Chạm EMA33 trong cờ, chờ kích hoạt',P2:'P2 tiến sát EMA200 từ dưới',B:'B cắt lên EMA200',P3:'P3 retest EMA200 (stop hẹp)',P3W:'P3 retest EMA200 (stop rộng)',FLG:'Cờ nén breakout'},
   SUK={vn:'Việt Nam',us:'Mỹ',crypto:'Coin',fx:'FX, vàng'},SUV={A:['Đứng vững ngoài mẫu','--up'],B:['Dương, chưa chắc','--warn'],C:['Không hơn ngẫu nhiên','--down'],'?':['Chưa đủ dữ liệu','--muted']};
 function suScore(){const R=D.research,box=$('su-score');if(!box||!R||!R.rules)return;const rs=R.rules.filter(r=>r.pattern.startsWith('MY_'));if(!rs.length)return;
   const ord={A:0,B:1,'?':2,C:3},xs=v=>v==null?'–':(v>0?'+':v<0?'−':'')+nf(Math.abs(v),2)+'R';
@@ -79,7 +80,7 @@ function suScore(){const R=D.research,box=$('su-score');if(!box||!R||!R.rules)re
     '<th class="r su-p" title="R/lệnh và số lệnh, giai đoạn chọn bộ lọc">≤2021</th><th class="r su-p" title="R/lệnh và số lệnh, giai đoạn xác nhận">2022–23</th><th>Kết luận</th></tr></thead><tbody>'+
     rs.map(r=>{const t=r.final.test||{},v=r.grade==='B'&&!((t.R||0)>0)?['Lỗ dù hơn NN','--down']:SUV[r.grade]||SUV['?'],code=r.pattern.replace(/^MY_|_SELL$/g,''),sell=r.pattern.endsWith('_SELL');
       const flt=r.filter&&r.filter.indexOf('không lọc')<0?r.filter:'',ex=r.rr?r.rr+'R':/^M20/.test(r.mgmt||'')?'thoát MA20':'?',sub=SUM[r.market]+' · '+ex+(flt?' · '+flt.replace(/\s*\([^)]*\)/g,''):''),nm=(SUN[code]||code)+(sell?' · Sell':'');
-      return '<tr class="g-'+(r.grade==='?'?'q':r.grade)+'" data-su-gal="'+esc(r.rid)+'" tabindex="0" style="--c:var('+v[1]+')" title="'+esc(nm+' · '+SUM[r.market]+' · '+ex+(flt?' · '+flt:'')+(r.note?'\n'+r.note:''))+'\nBấm để xem ảnh từng lệnh">'+
+      return '<tr class="g-'+(r.grade==='?'?'q':r.grade)+'" data-su-gal="'+esc(r.rid)+'" tabindex="0" style="--c:var('+v[1]+')" title="'+esc(nm+' · '+SUM[r.market]+' · '+ex+(flt?' · '+flt:'')+(r.note?'\n'+r.note:''))+'\nBấm để xem chi tiết">'+
         '<td><i class="su-g">'+r.grade+'</i></td><td class="su-n"><b>'+esc(nm)+'</b><small>'+esc(sub)+'</small></td>'+
         '<td class="r"><b class="'+cR(t.R)+'">'+xs(t.R)+'</b></td><td class="r">'+(t.win!=null?nf(t.win,0)+'%':'–')+'</td><td class="r '+cR(t.x)+'">'+xs(t.x)+'</td>'+
         '<td class="su-cic">'+ci(t)+'</td><td class="r">'+(t.n!=null?nf(t.n,0):'–')+'</td>'+
@@ -87,7 +88,9 @@ function suScore(){const R=D.research,box=$('su-score');if(!box||!R||!R.rules)re
     '<dl class="tx-def su-sn"><dt>A</dt><dd>hơn lệnh ngẫu nhiên <b>ở cả 3 giai đoạn</b> và có lãi sau phí từ 2024</dd><dt>B</dt><dd>dương nhưng chưa chắc</dd><dt>C</dt><dd>không hơn ngẫu nhiên</dd><dt>?</dt><dd>dưới 30 lệnh</dd><dt>NN</dt><dd>lệnh ngẫu nhiên đối chứng</dd></dl>'+
     '<ul class="tx-k"><li>Setup theo xu hướng (T0, TA, P3) chỉ tính khi <b>MA20 và MA50 cùng dốc</b> theo chiều lệnh.</li><li><b>Chỉ mã đang niêm yết</b>; chưa tính T+2,5 của Việt Nam. Không phải khuyến nghị đầu tư.</li></ul>';
   box.onkeydown=e=>{const b=(e.key==='Enter'||e.key===' ')&&e.target.closest('tr[data-su-gal]');if(b){e.preventDefault();b.click();}};
-  box.onclick=e=>{const b=e.target.closest('[data-su-gal]');if(b&&window.GLV)GLV.show(b.dataset.suGal);};}
+  /* 09/12/2026: bấm một dòng mở NGĂN CHI TIẾT ngay tại chỗ (fin.js · window.SUD); nút "Xem ảnh mọi lệnh" mở kho ảnh ở trang Backtest */
+  box.onclick=e=>{const b=e.target.closest('[data-su-gal]');if(!b)return;const k=b.dataset.suGal;
+    if(b.tagName==='TR'&&window.SUD){SUD.open(k,b);return;}if(window.GLV)GLV.show(k);};}
 const SU={code:'',mkt:'all',side:'all',ph:'all',q:'',lim:120,sort:'ent'};
 function setupCodes(s){return s.code.split('/').map(x=>x.trim());}
 function initSetup(){const E=ENT.d;if(!E){$('su-body').innerHTML='<div class="v3-empty">Trang chưa có dữ liệu Hệ thống Entry.</div>';return;}
@@ -103,7 +106,7 @@ function initSetup(){const E=ENT.d;if(!E){$('su-body').innerHTML='<div class="v3
       (gs.length?'<div class="v3-kv">'+[['Lệnh',nf(gs.reduce((a,g)=>a+g.n,0),0)],['R TB '+esc(best.mkt),f2(best.meanR)],['Δ ngẫu nhiên',f2(best.delta)]].map(([a,b])=>'<div><span>'+a+'</span><b class="num">'+b+'</b></div>').join('')+'</div>'+
         '<div style="display:grid;gap:4px">'+gs.map(g=>'<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--fg-2)"><span>'+esc(g.side)+' · '+esc(g.mkt)+' · '+g.tf+' · n '+g.n+'</span><span class="num '+cls(g.delta)+'">Δ '+f2(g.delta)+' <span class="muted">['+f2(g.lo)+'; '+f2(g.hi)+']</span></span></div>').join('')+'</div>':'')+
       '<p style="margin:0;font-size:12px;color:var(--muted)"><b style="color:var(--fg-2);font-weight:500">Kết quả D:</b> '+esc(s.result)+'</p>'+
-      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto">'+(gs.length?'<button type="button" class="v3-btn gold" data-su-code="'+esc(cs[0])+'">Xem lệnh</button>':'')+docs.map(d=>'<button type="button" class="v3-btn" data-doc="'+d.id+'">'+esc(d.title.length>26?'Quy tắc gốc':d.title)+'</button>').join('')+'</div></article>';}).join('');
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto">'+(window.SUD&&SUD.has(s.code)?'<button type="button" class="v3-btn gold" data-su-det="'+esc(s.code)+'">Chi tiết ›</button>':'')+(gs.length?'<button type="button" class="v3-btn" data-su-code="'+esc(cs[0])+'">Xem lệnh</button>':'')+docs.map(d=>'<button type="button" class="v3-btn" data-doc="'+d.id+'">'+esc(d.title.length>26?'Quy tắc gốc':d.title)+'</button>').join('')+'</div></article>';}).join('');
   forest($('su-forest'),G.slice().sort((a,b)=>b.delta-a.delta).map(g=>Object.assign({label:g.code+' · '+g.side+' · '+g.mkt+' · '+g.tf},g)),{label:'Setup của bạn so với ngẫu nhiên'});
   $('su-docs').innerHTML=E.docs.map(d=>'<button type="button" class="v3-card" data-doc="'+d.id+'" style="text-align:left;cursor:pointer;gap:6px"><span class="v3-hd" style="margin:0"><span class="eb">'+esc(d.kind)+'</span></span><b style="font:400 17px/1.3 var(--serif);color:var(--strong)">'+esc(d.title)+'</b><span class="src">'+esc(d.path)+'</span></button>').join('');
   $('su-method').innerHTML=E.method.map(x=>'<li>'+esc(x).replace(/`([^`]+)`/g,'<code>$1</code>')+'</li>').join('');
@@ -116,6 +119,7 @@ function initSetup(){const E=ENT.d;if(!E){$('su-body').innerHTML='<div class="v3
   $('su-code').addEventListener('change',e=>{SU.code=e.target.value;SU.lim=120;drawTrades();});
   let qt;$('su-q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{SU.q=e.target.value.trim().toUpperCase();SU.lim=120;drawTrades();},150);});
   $('v-setup').addEventListener('click',e=>{const d=e.target.closest('[data-doc]');if(d){openDoc(d.dataset.doc);return;}
+    const dt=e.target.closest('[data-su-det]');if(dt&&window.SUD){SUD.openCode(dt.dataset.suDet,dt);return;}
     const c=e.target.closest('[data-su-code]');if(c){SU.code=c.dataset.suCode;$('su-code').value=SU.code;SU.lim=120;drawTrades();$('su-trades-h').scrollIntoView({block:'start',behavior:smooth()});return;}
     const r=e.target.closest('tr[data-ti]');if(r){const t=ENT.trades[+r.dataset.ti];if(!entOpen(t))r.querySelector('td').title='Chưa có nến của mã này trong trang';}
     if(e.target.closest('#su-more')){SU.lim+=200;drawTrades();}});
@@ -348,11 +352,11 @@ function palOpen(){if(PAL.el)return;const w=document.createElement('div');w.clas
     const s=w.querySelector('[aria-selected="true"]');if(s)s.scrollIntoView({block:'nearest'});};
   const pick=i=>{const it=PAL.items[i];if(!it)return;const all=PAL.items;palClose();palGo(it.act,all);};
   inp.addEventListener('input',()=>{PAL.sel=0;draw();});
-  inp.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();PAL.sel=Math.min(PAL.items.length-1,PAL.sel+1);draw();}else if(e.key==='ArrowUp'){e.preventDefault();PAL.sel=Math.max(0,PAL.sel-1);draw();}else if(e.key==='Enter'){e.preventDefault();pick(PAL.sel);}else if(e.key==='Escape')palClose();});
+  inp.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();PAL.sel=Math.min(PAL.items.length-1,PAL.sel+1);draw();}else if(e.key==='ArrowUp'){e.preventDefault();PAL.sel=Math.max(0,PAL.sel-1);draw();}else if(e.key==='Enter'){e.preventDefault();pick(PAL.sel);}else if(e.key==='Escape'){e.preventDefault();palClose();}});
   w.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)pick(+b.dataset.i);else if(e.target===w)palClose();});draw();inp.focus();
   if(!ENT.pack)loadEntry().then(()=>{PAL.idx=null;if(PAL.el===w&&inp.value.trim())draw();}).catch(()=>{});}
 function palClose(){if(PAL.el){PAL.el.remove();PAL.el=null;}}
-document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&(e.key==='k'||e.key==='K')){e.preventDefault();PAL.el?palClose():palOpen();}else if(e.key==='/'&&!e.target.closest('input,select,textarea')&&!PAL.el&&!document.querySelector('.tv-dlg')){e.preventDefault();if(!$('v-thi-truong').hidden)tvIndOpen();else palOpen();}});
+document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&!e.altKey&&(e.key==='k'||e.key==='K')){e.preventDefault();PAL.el?palClose():palOpen();}else if(e.key==='/'&&!e.target.closest('input,select,textarea')&&!PAL.el&&!document.querySelector('.tv-dlg')){e.preventDefault();if(!$('v-thi-truong').hidden)tvIndOpen();else palOpen();}});
 $('v3-q').addEventListener('click',palOpen);
 function v3Redraw(){if(inited['setup']&&ENT.trades){forest($('su-forest'),ENT.d.groups.filter(g=>g.group==='Setup của bạn').sort((a,b)=>b.delta-a.delta).map(g=>Object.assign({label:g.code+' · '+g.side+' · '+g.mkt+' · '+g.tf},g)));drawTrades();}
   if(inited['backtest']&&!$('bt-en').hidden)drawBtEntry();if(inited['phong-thu']&&LB.cand){labBuildChart();labRender(true);if(LB.bt&&LB.tab==='bt')btRun();}}
