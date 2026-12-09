@@ -55,10 +55,14 @@ const SL=(function(){
     MA20MR:{xc:1,n:'MA20 + MACD + RSI (rút gọn)',d:'Theo skill setup-ma20-macd-rsi nhưng CHƯA xét phân kỳ MACD (bản đầy đủ là ★ MMR): mua khi đóng vượt MA20, RSI(14) > 50, MACD > đường tín hiệu; bán khi nến đầu đóng dưới MA20 và nến thứ hai không đóng lại trên MA20.',f:B=>{const {c,s20}=B,r=rsi(c,14),e12=ema(c,12),e26=ema(c,26),mm=e12.map((x,i)=>x-e26[i]),s=ema(mm.map(x=>isN(x)?x:0),9);
       return {sig:c.map((_,i)=>cross(c,s20,i)&&r[i]>50&&mm[i]>s[i]&&i>=34),exit:c.map((_,i)=>i>=1&&c[i]<s20[i]&&c[i-1]<s20[i-1]),lines:[['MA20',s20,'--s1']]};}}};
   const MYN={MY_MMR:'MMR · MA20 + MACD + RSI',MY_MMR_SELL:'MMR bán (MA20 + MACD + RSI)',MY_T0:'T0',MY_TA:'TA',MY_P2:'P2',MY_B:'B · nền',MY_P3:'P3 · retest EMA200',MY_P3W:'P3W',MY_FLG:'Cờ nén'};
-  let MY=null,myP=null;
-  function myLoad(){if(MY)return Promise.resolve(MY);if(!myP)myP=(async()=>{const el=document.getElementById('rs-mysig');try{MY=el?await gunzipB64(el.textContent):{};}catch(e){MY={};}return MY;})();return myP;}
+  let MY=null,myP=null,myG=0;
+  /* bản 4.55: lượt nghiên cứu từ máy nhà (home.js) đọc tín hiệu ★ từ kho của artifact; đổi nguồn thì myReset() */
+  function myLoad(){if(MY)return Promise.resolve(MY);if(!myP){const g=myG,R=D.research;myP=(async()=>{let v;
+    try{if(R&&R.home)v=R.mysig_url?await window.HMX.load(R.mysig_url):{};else{const el=document.getElementById('rs-mysig');v=el?await gunzipB64(el.textContent):{};}}catch(e){v={};}
+    if(g===myG)MY=v;return v;})();}return myP;}
+  function myReset(){myG++;MY=null;myP=null;}
   /* danh sách chiến lược cho một mã: [{id,g,name,…}] */
-  function list(k,daily){const out=[];if(MY&&daily)Object.keys(MY).sort().forEach(p=>{const a=MY[p][k];if(a&&a.length)out.push({id:p,g:'★ Setup của tôi',name:(MYN[p]||p.slice(3))+' ('+a.length+' tín hiệu)',my:1,side:/_SELL$/.test(p)?-1:1});});
+  function list(k,daily){const out=[];if(MY&&daily)Object.keys(MY).sort().forEach(p=>{const a=(MY[p]||{})[k];if(a&&a.length)out.push({id:p,g:'★ Setup của tôi',name:(MYN[p]||p.slice(3))+' ('+a.length+' tín hiệu)',my:1,side:/_SELL$/.test(p)?-1:1});});
     Object.entries(lab).forEach(([id,s])=>out.push({id,g:'Quy tắc phòng nghiên cứu (stop đáy nến − 0,1 ATR)',name:s.n,lab:1}));
     Object.entries(classic).forEach(([id,s])=>out.push({id,g:'Kinh điển',name:s.n}));return out;}
   function desc(id){if(MYN[id])return 'Tín hiệu thật của bộ dò entry-system (có cổng MA20/MA50 dốc lên cho P3, P3W, T0, TA). Giá vào và stop đúng như bộ dò; chỉ có ở khung D, cho mã trong vòng nghiên cứu.';
@@ -66,7 +70,7 @@ const SL=(function(){
     if(lab[id])return lab[id].n+'. Quy tắc của mdscan/lab.py, cùng công thức với vòng nghiên cứu ở mục Backtest (có cổng MA20, MA50 dốc lên ở PB20, NR7, RSI2, DIP3). Stop = đáy nến tín hiệu − 0,10 ATR(14), chốt 2R mặc định. Chỉ mua.';
     const c=classic[id];return (c&&c.d||'')+' Chỉ mua. Chọn "Chốt 2R/3R" để thay bằng stop đáy nến − 0,10 ATR và mục tiêu R.';}
   function gen(K,s,P,k){const B=base(K);
-    if(s.my){const arr=(MY[s.id]||{})[k]||[],idx=new Map(K.map((x,i)=>[Math.floor(x.time/86400),i]));const sig=new Array(K.length).fill(false),fx=new Array(K.length).fill(nan),st=new Array(K.length).fill(nan);
+    if(s.my){const arr=((MY||{})[s.id]||{})[k]||[],idx=new Map(K.map((x,i)=>[Math.floor(x.time/86400),i]));const sig=new Array(K.length).fill(false),fx=new Array(K.length).fill(nan),st=new Array(K.length).fill(nan);
       arr.forEach(([t,e,p])=>{const i=idx.get(Math.floor(t/86400));if(i!=null){sig[i]=true;fx[i]=e;st[i]=p;}});const mmr=/^MY_MMR/.test(s.id);return {sig,mode:'fixed',trig:fx,stop:st,lines:mmr?[['MA20',B.s20,'--s1']]:[['SMA50',B.s50,'--s4'],['SMA200',B.s200,'--s5']],side:s.side,m20:mmr};}
     const d=(lab[s.id]||classic[s.id]).f(B,P);d.mode=d.mode||'next';d.q=(lab[s.id]||{}).q||0;d.xc=(classic[s.id]||{}).xc||0;if(!d.stop)d.stop=K.map((_,i)=>B.l[i]-0.10*B.a[i]);d.side=1;
     if(lab[s.id]){const ok=K.map((_,i)=>i>=200&&isN(B.a[i])&&isN(B.s200[i]));let last=-1e9;d.sig=d.sig.map((x,i)=>{if(!(x&&ok[i])||i-last<10)return false;last=i;return true;});}  /* nghỉ 10 nến như mdscan (BT.COOLDOWN) */else d.sig=d.sig.map((x,i)=>x&&i>=1);return d;}
@@ -109,7 +113,7 @@ const SL=(function(){
       profitFactor:gl?gw/gl:(gw?Infinity:null),totalFees,exposure:exposed/Math.max(1,lastI-first+1)*100,avgR:rs.length?rs.reduce((a,t)=>a+t.R,0)/rs.length:null};}
   /* tín hiệu (chỉ chỉ số nến) để hiện khi tua — chỉ phụ thuộc nến tới chính nó */
   function signalsOf(K,s,P,k){const d=gen(K,s,P,k);const out=[];d.sig.forEach((x,i)=>{if(x)out.push(i);});return out;}
-  return {list,desc,run,signalsOf,myLoad,classic,lab};
+  return {list,desc,run,signalsOf,myLoad,myReset,classic,lab};
 })();
 
 /* ---------- giao diện tab Chiến lược ---------- */

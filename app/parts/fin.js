@@ -386,7 +386,7 @@ async function vxStock(sym){const el=$f('fin-vx');if(!el)return;const X=await lo
 
 /* ---------- Nghiên cứu lặp (bản 4.12, 10/11/2026): xếp hạng quy tắc sau TRAIN → VALID → TEST + điểm vào theo quy tắc hạng A/B ----------
    Dữ liệu D.research (mdscan/research.py). Chỉ là sàng lọc thống kê theo quy tắc cố định; không phải khuyến nghị đầu tư. */
-const RS={mk:'all',g:'AB',init:0,rid:null,tf:'all',pg:0,tr:null,so:'new'};
+const RS={mk:'all',g:'AB',init:0,rid:null,tf:'all',pg:0,tr:null,so:'new',gen:0,trErr:''};
 const RSK2={vn:'VN',us:'Mỹ',crypto:'Coin',fx:'FX',crypto4h:'Coin H4',crypto1h:'Coin H1',fx4h:'FX H4',fx1h:'FX H1',fx15:'FX M15',fx5:'FX M5'};
 const RSN={LAB_PB20:'Lùi về EMA20 trong xu hướng tăng',LAB_HI52:'Lập đỉnh 52 tuần kèm khối lượng',LAB_DON55:'Vượt đỉnh 55 phiên (Donchian)',LAB_NR7:'Nến hẹp NR7 trong xu hướng tăng',LAB_GAP:'Nhảy giá kèm khối lượng',LAB_RSI2:'RSI(2) quá bán trên SMA200',LAB_DIP3:'Ba phiên giảm liên tiếp trong xu hướng tăng',LAB_RSI2Q:'RSI(2) quá bán trên EMA200 & SMA200 · stop MA200 (quy tắc của bạn)',LAB_DIP3Q:'Ba phiên giảm trên EMA200 & SMA200 · stop MA200 (quy tắc của bạn)',
   MY_MMR:'★ MA20 + MACD + RSI (Buy)',MY_MMR_SELL:'★ MA20 + MACD + RSI (Sell)',MY_T0:'★ Chạm EMA33 trong cờ, vào ngay',MY_T0_SELL:'★ Chạm EMA33 trong cờ, vào ngay (Sell)',MY_TA:'★ Chạm EMA33 trong cờ, chờ kích hoạt',MY_TA_SELL:'★ Chạm EMA33 trong cờ, chờ kích hoạt (Sell)',MY_P2:'★ P2 tiến sát EMA200 từ dưới',MY_B:'★ B cắt lên EMA200',MY_P3:'★ P3 retest EMA200 (stop hẹp)',MY_P3W:'★ P3 retest EMA200 (stop rộng)',MY_FLG:'★ Cờ nén Buy breakout',MY_FLG_SELL:'★ Cờ nén Sell breakout',
@@ -436,8 +436,14 @@ function rsDraw(){const box=$f('rs-box'),R=D.research;if(!box||!R||!R.rules||!R.
 /* ---------- danh sách lệnh lịch sử của một quy tắc (khối #rs-trades) + soát từng lệnh trên biểu đồ ---------- */
 const RSY={'GC=F':'XAUUSD','SI=F':'XAGUSD'},rsSym=x=>U[x]?x:U[x.replace('=X','')]?x.replace('=X',''):(RSY[x]&&U[RSY[x]])?RSY[x]:x;   /* mã Yahoo của FX/vàng -> mã trong trang */
 const REX={ema21:'nến đóng ngược phía EMA21',breakeven:'về hòa vốn (đã dời stop)',stop:'chạm stop',stop_gap:'mở cửa qua stop',target:'chạm mục tiêu',target_gap:'mở cửa qua mục tiêu',trail:'đóng dưới SMA10',time:'hết thời gian giữ (hoặc hết dữ liệu)',open:'còn mở tới nến cuối của dữ liệu'};
+/* bản 4.55: danh sách lệnh — khối #rs-trades của trang (cloud) hoặc file trong kho artifact của lượt máy nhà (home.js) */
+async function rsTrLoad(){if(RS.tr)return RS.tr;const g=RS.gen,R=D.research;let v;
+  try{if(R&&R.home)v=R.trades_url?await window.HMX.load(R.trades_url):{};else{const el=$f('rs-trades');v=el?await gunzipB64(el.textContent):{};}}
+  catch(e){if(R&&R.home){RS.trErr='Không tải được danh sách lệnh của lượt máy nhà ('+(e&&e.message||'lỗi')+'). Bấm lại quy tắc để thử lại.';return null;}v={};}
+  RS.trErr='';if(g===RS.gen&&R===D.research)RS.tr=v;return v;}
 async function rsTrades(scroll){const box=$f('rs-tr'),R=D.research;if(!box)return;if(!RS.rid){box.innerHTML='<p class="rs-hint">Bấm vào một quy tắc ở bảng trên để xem danh sách lệnh lịch sử của nó; bấm một lệnh để mở biểu đồ đúng ngày vào, có đánh dấu điểm vào, stop và điểm thoát.</p>';return;}
-  if(!RS.tr){box.innerHTML='<p class="fin-na">Đang tải danh sách lệnh…</p>';const el=$f('rs-trades');try{RS.tr=el?await gunzipB64(el.textContent):{};}catch(e){RS.tr={};}}
+  if(!RS.tr){box.innerHTML='<p class="fin-na">Đang tải danh sách lệnh…</p>';await rsTrLoad();if(R!==D.research)return;
+    if(!RS.tr){box.innerHTML='<p class="fin-na">'+esc(RS.trErr||'Không tải được danh sách lệnh.')+'</p>';return;}}
   const r=R.rules.find(x=>x.rid===RS.rid),all=(RS.tr[RS.rid]||[]).slice().reverse();if(!r){box.innerHTML='';return;}
   if(!all.length){box.innerHTML='<p class="fin-na">Bản dựng này chưa có danh sách lệnh của quy tắc này.</p>';return;}
   const m=r.market,pf=v=>m==='vn'?nf(v*1000,0):nf(v,v<1?5:v<20?3:2),d2=t=>dmy2(new Date(t*1000).toISOString().slice(0,10));
@@ -516,6 +522,9 @@ addEventListener('keydown',e=>{const b=document.getElementById('rb-bar');if(!b||
   if(document.querySelector('#xr:not([hidden]),.pal:not([hidden])'))return;
   if(e.key==='Escape'){e.preventDefault();rbBack();}else if(e.key==='PageDown'){e.preventDefault();rbStep(1);}else if(e.key==='PageUp'){e.preventDefault();rbStep(-1);}});
 window.RSV={init:()=>{rsDraw();galDraw();},
+  /* bản 4.55: đổi nguồn kết quả (Cloud ↔ máy nhà, home.js) — bỏ mọi thứ đã tải của nguồn cũ */
+  reset(){RS.gen++;GL.gen++;RS.tr=null;RS.trErr='';RS.rid=null;RS.pg=0;RS.tf='all';RS.more=0;GL.d={};GL.p={};GL.leg=0;GL.list=[];GL.i=-1;
+    GL.sel='my';GL.mk='all';GL.tf='all';GL.per='all';GL.kf='all';GL.n=36;const lb=document.getElementById('gl-lb');if(lb&&!lb.hidden)glClose();},
   /* cho ô Tìm nhanh (app_v3.js, 19/11/2026): tên quy tắc và mở một quy tắc ở bảng Nghiên cứu lặp kèm danh sách lệnh */
   name:p=>RSN[p]||p,open:rid=>{RS.mk='all';RS.g='all';RS.rid=rid;RS.pg=0;RS.tf='all';rsDraw();rsTrades(true);
     const r=[...document.querySelectorAll('#rs-box tr[data-rid]')].find(x=>x.dataset.rid===rid);if(r)r.scrollIntoView({block:'center'});}};
@@ -524,7 +533,7 @@ window.RSV={init:()=>{rsDraw();galDraw();},
 /* ---------- Kho ảnh entry lệnh backtest (bản 4.22, 12/11/2026) ----------
    Khối #rs-gal (mdscan/research.py gallery_rows): 60 lệnh gần nhất của mỗi setup ★ và quy tắc hạng A, B, kèm cửa sổ nến quanh lệnh.
    Ảnh vẽ bằng SVG ngay trong trang (không cần tải nến), nên mở được cả lệnh cũ và trên điện thoại. */
-const GL={d:{},p:{},sel:'my',mk:'all',tf:'all',per:'all',so:'new',kf:'all',kv:'k',n:36,list:[],i:-1};
+const GL={d:{},p:{},sel:'my',mk:'all',tf:'all',per:'all',so:'new',kf:'all',kv:'k',n:36,list:[],i:-1,gen:0};
 /* bản 4.34 (20/11/2026): kết quả cùng lệnh khi nới stop (mdscan.stopk) — phần tử cuối của dòng ảnh {k:[[k, R, lý do thoát, vị trí nến thoát], ...]} */
 const glKx=x=>{const z=x[x.length-1];return z&&!Array.isArray(z)&&typeof z==='object'&&Array.isArray(z.k)?z.k:[];};
 /* bản 4.35: ngoài mức nới ×k (số) còn kiểu stop 'atr2' / 'atr3' / 'swing'; phần tử thứ 5 = giá stop thực dùng */
@@ -537,9 +546,15 @@ const glStopped=x=>x[10]==='stop'||x[10]==='stop_gap';
 /* bản 4.30 (20/11/2026): kho ảnh chia file data/gal_<k>.txt (mỗi file vài quy tắc), chỉ tải file chứa quy tắc đang xem.
    D.research.gal = {n: số file, of: {rid: [file, số ảnh]}}. Bản cũ (khối #rs-gal nhúng trong trang) vẫn đọc được. */
 const glIx=()=>(D.research&&D.research.gal)||null;
-function glShard(i){if(GL.p[i])return GL.p[i];GL.p[i]=(async()=>{const el=$f('gal-'+i);let b64=el?el.textContent:null;
-  if(!b64){const r=await mdFetch('data/gal_'+i+'.txt');if(!r.ok)throw new Error('Không đọc được kho ảnh phần '+i+' (HTTP '+(r.mdDiag||r.status)+')');b64=await r.text();}
-  const d=await gunzipB64(b64);Object.assign(GL.d,d);return d;})();GL.p[i].catch(()=>{delete GL.p[i];});return GL.p[i];}
+/* bản 4.55: lượt nghiên cứu nhận từ máy nhà (home.js) — D.research.gal.urls[i] = file trong kho của artifact (/_blob/…).
+   GL.gen đổi khi đổi nguồn (RSV.reset): phần tải dở của nguồn cũ không trộn vào kho ảnh nguồn mới. */
+function glShard(i){const P=GL.p;if(P[i])return P[i];const gen=GL.gen,ix=glIx(),u=ix&&Array.isArray(ix.urls)?ix.urls[i]:undefined;
+  const pr=(async()=>{let d;if(u!==undefined){if(!u)throw new Error('Lượt máy nhà thiếu kho ảnh phần '+i);try{d=await window.HMX.load(u);}catch(e){throw new Error('Không đọc được kho ảnh phần '+i+' của lượt máy nhà ('+(e&&e.message||'lỗi')+')');}}
+    else{const el=$f('gal-'+i);let b64=el?el.textContent:null;
+      if(!b64){const r=await mdFetch('data/gal_'+i+'.txt');if(!r.ok)throw new Error('Không đọc được kho ảnh phần '+i+' (HTTP '+(r.mdDiag||r.status)+')');b64=await r.text();}
+      d=await gunzipB64(b64);}
+    if(gen===GL.gen)Object.assign(GL.d,d);return d;})();
+  P[i]=pr;pr.catch(()=>{if(P[i]===pr)delete P[i];});return pr;}
 async function glNeed(rids){const ix=glIx();if(!ix){if(!GL.leg){GL.leg=1;const el=$f('rs-gal');if(el){try{Object.assign(GL.d,await gunzipB64(el.textContent));}catch(e){}}}return;}
   const need=[...new Set(rids.map(r=>ix.of[r]&&ix.of[r][0]).filter(v=>v!=null))];await Promise.all(need.map(glShard));}
 const glN=r=>{const ix=glIx();return ix?(ix.of[r.rid]||[0,0])[1]:((GL.d[r.rid]||[]).length);};
@@ -604,7 +619,8 @@ function glPool(rules){const A={};rules.forEach(r=>(r.lessons||[]).forEach(z=>{c
 async function galDraw(){const box=$f('gal-box'),R=D.research;if(!box||!R||(!glIx()&&!$f('rs-gal')))return;box.hidden=false;
   if(!glIx())await glNeed([]);
   const want=glSelR().map(r=>r.rid),missing=want.filter(rid=>!GL.d[rid]);
-  if(missing.length){box.innerHTML='<p class="fin-na">Đang tải kho ảnh…</p>';try{await glNeed(want);}catch(e){box.innerHTML='<p class="fin-na">'+esc(e.message)+'</p>';return;}}
+  if(missing.length){box.innerHTML='<p class="fin-na">Đang tải kho ảnh…</p>';try{await glNeed(want);}catch(e){if(R===D.research)box.innerHTML='<p class="fin-na">'+esc(e.message)+'</p>';return;}}
+  if(R!==D.research)return;
   const rules=glRules(),ord={A:0,B:1,'?':2,C:3};
   rules.sort((a,b)=>(b.pattern.startsWith('MY_')-a.pattern.startsWith('MY_'))||ord[a.grade]-ord[b.grade]||a.market.localeCompare(b.market));
   const items=glItems();GL.list=items;const mks=[...new Set(rules.map(r=>r.market))],tot=rules.reduce((a,r)=>a+glN(r),0);
@@ -661,7 +677,7 @@ const sudName=r=>(SUDC[sudCode(r.pattern)]||String(RSN[r.pattern]||r.pattern).re
 const sudNum=(v,d)=>v==null||!isFinite(v)?(v===Infinity?'∞':'–'):nf(v,d==null?2:d);
 function sudPhases(r){const sp=((D.research.meta||{}).split||{})[r.market]||[2022,2024],a=sp[0],b=sp[1];
   return [['train','Chọn bộ lọc','≤ '+(a-1),y=>y<a],['valid','Xác nhận',b-1>a?a+'–'+String(b-1).slice(-2):String(a),y=>y>=a&&y<b],['test','Chấm điểm',b+' → nay',y=>y>=b]];}
-async function sudTrades(){if(!RS.tr){const el=$f('rs-trades');try{RS.tr=el?await gunzipB64(el.textContent):{};}catch(e){RS.tr={};}}return RS.tr;}
+async function sudTrades(){return RS.tr||(await rsTrLoad())||{};}
 /* t = [mã, giờ tín hiệu, giờ vào, giá vào, stop, R sau phí, số nến giữ, lý do thoát, giờ thoát, ngày vào] */
 function sudStats(L){const n=L.length;if(!n)return null;const s=L.slice().sort((x,y)=>x[2]-y[2]);
   let eq=0,pk=0,pkI=-1,dd=0,ddA=-1,ddB=-1,gw=0,gl=0,nw=0,nl=0,run=0,mrun=0,bars=0,ss=0;

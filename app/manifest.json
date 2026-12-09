@@ -1,7 +1,7 @@
 {
  "v": 1,
- "ver": "4.54b",
- "built": "2026-12-09T09:05:43+07:00",
+ "ver": "4.55",
+ "built": "2026-12-09T13:16:05+07:00",
  "note": "Chi ma giao dien Market Desk. Khong co du lieu rieng cua chu du an.",
  "files": {
   "diagrams.js": {
@@ -37,8 +37,8 @@
    "bytes": 44163
   },
   "parts/fin.js": {
-   "sha256": "ae74118524cfa1175f851c3fa4b366c0531eddecfd1aa25e9c61adcb87240c82",
-   "bytes": 134103
+   "sha256": "250ca440a7413bcea0d3ce65f13e4f110caabdfc88e0c53fba651711b7e39a6f",
+   "bytes": 135865
   },
   "parts/heat.css": {
    "sha256": "ec5826461ea52ab7959de068834506c4e1d01e5d16e28938b436959cee10e41a",
@@ -47,6 +47,14 @@
   "parts/heat.js": {
    "sha256": "d93535ede35d70608f195e6819f9af8bf14179fb636ddf4ece695ead3f997a97",
    "bytes": 38325
+  },
+  "parts/home.css": {
+   "sha256": "2bf458fc0ae13237bd064beff55162db24f73102cb7a214af9c52412dee9faa2",
+   "bytes": 3374
+  },
+  "parts/home.js": {
+   "sha256": "ac64e9150bb8a52da1d11d4782770447a96dc35d82bb75953bd438196fefa02a",
+   "bytes": 30631
   },
   "parts/loop.css": {
    "sha256": "14e365f2eefef5b3164ce4f4a08fb77c87177d2bf4a982b2b4171fd3ecd65547",
@@ -81,8 +89,8 @@
    "bytes": 4527
   },
   "parts/notes.js": {
-   "sha256": "14901a3a4eee9c2723904632fab7bf2aa2e484351e2b21e7987bf2435143ae7d",
-   "bytes": 41967
+   "sha256": "8eb451242730c46251f5fa284cc8bc126f11d0ac41fea4110cfe2eefddca5748",
+   "bytes": 43078
   },
   "parts/rsiw.css": {
    "sha256": "d749443e309bc3d434548383f7b8cfc2d65cf2113fe9bed72f2a97b0267b34dc",
@@ -105,8 +113,8 @@
    "bytes": 19120
   },
   "parts/strat.js": {
-   "sha256": "a8d51858ec8fabc3e7d39c740b953dde1a3c0952e2679b2b25b1f3b1b7a0b9e0",
-   "bytes": 26273
+   "sha256": "456a54394032c59fc22052eb7a8a0374cd381f39a32e6a8044789363116ecdbc",
+   "bytes": 26617
   },
   "parts/tv.css": {
    "sha256": "f693f4e7edbdd2ea3d4d8d7175e35b0552f17ec5b462edd929e793575c527f73",
@@ -121,8 +129,8 @@
    "bytes": 3993
   },
   "template.html": {
-   "sha256": "3180947f52f1d27d0da29010e833d1e3f83aebccd5a842558f0cc22adbb970a3",
-   "bytes": 225180
+   "sha256": "bec7e8c86b7fbb62597a730234c4b4c4bd8913b6f2d6b09b7d9e94031a3535e5",
+   "bytes": 225207
   }
  }
 }

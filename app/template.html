@@ -668,6 +668,7 @@ button.nx-tbar:hover{background:var(--hover)}
 /*V3_ALERTCSS*/
 /*V3_NAVCSS*/
 /*V3_NOTECSS*/
+/*V3_HOMECSS*/
 </style>
 
 <header class="top"><div class="top-in gut">
@@ -1976,6 +1977,7 @@ function initData(){$('dl-built').textContent='Trang dựng lúc '+D.meta.built_
 /*V3_VNQ*/
 /*V3_NOTE*/
 /*V3_FIN*/
+/*V3_HOME*/
 const INIT={'tong-quan':()=>{},'thi-truong':initMarket,'ban-do':()=>HMV.init(),'canh-bao':()=>{if(window.RWV)RWV.init();},'mau-hinh':initPatterns,'setup':initSetup,'backtest':()=>{if(window.WFV)WFV.init();if(window.CPV)CPV.init();if(window.SKV)SKV.init();if(window.RSV)RSV.init();initBacktest();initBtEntry();},'phong-thu':initLab,'tin':drawNews,'chuyen-gia':initExperts,'du-lieu':initData};
 /* lượt quét cụ thể từ Tổng quan: #/mau-hinh/vn */
 addEventListener('hashchange',()=>{const p=location.hash.split('/');if(p[1]==='mau-hinh'&&p[2]&&inited['mau-hinh']){const map={vn:'vn',us:'us',cryptofx:'all'};const v=map[p[2]];if(v){PT.mkt=v;$('pf-mkt').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.v===v)));drawPT();}}});

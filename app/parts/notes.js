@@ -449,6 +449,7 @@ function ntSyncHtml() {
     '<button type="button" class="nt-b" id="nt-pull">Cập nhật theo Artifact</button>' +
     '<button type="button" class="nt-b" id="nt-push">Đẩy dữ liệu cho Claude</button>' +
     '<button type="button" class="nt-b" id="nt-push2">Đẩy kèm ảnh</button>' +
+    '<button type="button" class="nt-b" id="nt-res" title="Gói kết quả backtest và ảnh lệnh trên máy để nhận vào Artifact (Backtest › Nhận kết quả từ máy nhà…)">Gói kết quả backtest cho Artifact</button>' +
     '<button type="button" class="nt-b" id="nt-open">Mở thư mục kho ảnh</button>' +
     '<span class="grow"></span><span class="nt-msg" id="nt-sy" aria-live="polite"></span></div>';
 }
@@ -478,6 +479,18 @@ async function ntSyncWire(host) {
       try { await ntApiPost('/__app/open', { what: 'export' }); } catch (e) { }
     } catch (e) { say('Không gọi được: ' + (e && e.message || 'lỗi'), 'err'); }
   };
+  /* bản 4.55: kết quả backtest + ảnh lệnh → file .zip để nhận vào Artifact (desktop/mdapp/sync.py export_results) */
+  document.getElementById('nt-res').addEventListener('click', async () => {
+    say('Đang gói kết quả backtest…');
+    try {
+      const r = await call('export', { kind: 'artifact' });
+      if (!r.ok) return say(r.err || 'Không gói được.', 'err');
+      const d = r.dem || {};
+      say('Đã gói ' + r.name + ' (' + r.mb + ' MB · ' + (d.rules || 0) + ' quy tắc · ' + (d.images || 0) + ' ảnh lệnh). '
+        + 'Mở Artifact › Backtest › "Nhận kết quả từ máy nhà…" và chọn file này.', 'ok');
+      try { await ntApiPost('/__app/open', { what: 'export_file', name: r.name }); } catch (e) { }
+    } catch (e) { say('Không gọi được: ' + (e && e.message || 'lỗi'), 'err'); }
+  });
   document.getElementById('nt-push').addEventListener('click', () => push('claude'));
   document.getElementById('nt-push2').addEventListener('click', () => push('full'));
   document.getElementById('nt-open').addEventListener('click', async () => {
